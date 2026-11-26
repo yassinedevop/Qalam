@@ -1,0 +1,32 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace BidiUtils {
+
+// Paragraph-level P2/P3: scan the first N strong chars per word to find base direction.
+inline constexpr int RTL_PARAGRAPH_PROBE_DEPTH = 5;
+
+bool startsWithRtl(const char* utf8, int maxStrongChars = RTL_PARAGRAPH_PROBE_DEPTH);
+
+int detectParagraphLevel(const char* utf8, int fallbackLevel = 0, int maxStrongChars = 64);
+
+// Returns true when the target font can draw `cp`.
+using GlyphCoverFn = bool (*)(const void* ctx, uint32_t cp);
+
+// paragraphLevel: -1 = auto-detect, 0 = LTR, 1 = RTL
+// Arabic letters are replaced by contextual presentation forms; when `covers`
+// is given, a form is used only if the font can draw it.
+bool applyBidiVisual(const char* utf8, std::string& out, int paragraphLevel = -1, GlyphCoverFn covers = nullptr,
+                     const void* coverCtx = nullptr);
+
+// Arabic contextual shaping only (no bidi reordering), for measuring widths: glyph
+// advances do not depend on visual order. Returns false when there is nothing to shape.
+bool shapeArabic(const char* utf8, std::string& out, GlyphCoverFn covers = nullptr, const void* coverCtx = nullptr);
+
+bool computeVisualWordOrder(const std::vector<std::string>& words, bool paragraphIsRtl,
+                            std::vector<uint16_t>& visualOrder);
+
+}  // namespace BidiUtils
