@@ -1,5 +1,6 @@
 #include "BookStatsView.h"
 
+#include <BidiUtils.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <I18n.h>
@@ -1202,13 +1203,21 @@ void renderFinishedBooksPage(GfxRenderer& renderer, const MappedInputManager* ma
       const auto title =
           renderer.truncatedText(COMPACT_10_FONT_ID, entry.title.c_str(), cardW - metrics.contentSidePadding * 2,
                                  EpdFontFamily::BOLD);
-      renderer.drawText(COMPACT_10_FONT_ID, cardX + metrics.contentSidePadding, y + 2, title.c_str(), true,
-                        EpdFontFamily::BOLD);
+      // Right-to-left titles and authors hug the right edge so they read from the right.
+      const int rowLeft = cardX + metrics.contentSidePadding;
+      const int rowRight = cardX + cardW - metrics.contentSidePadding;
+      const int titleX = BidiUtils::startsWithRtl(entry.title.c_str())
+                             ? rowRight - renderer.getTextWidth(COMPACT_10_FONT_ID, title.c_str(), EpdFontFamily::BOLD)
+                             : rowLeft;
+      renderer.drawText(COMPACT_10_FONT_ID, titleX, y + 2, title.c_str(), true, EpdFontFamily::BOLD);
 
       if (!entry.author.empty()) {
         const auto author =
             renderer.truncatedText(COMPACT_SMALL_FONT_ID, entry.author.c_str(), cardW - metrics.contentSidePadding * 2);
-        renderer.drawText(COMPACT_SMALL_FONT_ID, cardX + metrics.contentSidePadding, y + titleLineH + 4, author.c_str());
+        const int authorX = BidiUtils::startsWithRtl(entry.author.c_str())
+                                ? rowRight - renderer.getTextWidth(COMPACT_SMALL_FONT_ID, author.c_str())
+                                : rowLeft;
+        renderer.drawText(COMPACT_SMALL_FONT_ID, authorX, y + titleLineH + 4, author.c_str());
       }
       y += bookRowH + gap;
     }

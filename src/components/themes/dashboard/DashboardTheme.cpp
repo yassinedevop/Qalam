@@ -1,5 +1,6 @@
 #include "DashboardTheme.h"
 
+#include <BidiUtils.h>
 #include <Bitmap.h>
 #include <Epub.h>
 #include <FsHelpers.h>
@@ -239,6 +240,13 @@ void drawHomeSectionPill(const GfxRenderer& renderer, const Rect& card, const ch
                     EpdFontFamily::BOLD);
 }
 
+// Left edge for a line of book metadata: right-to-left text (Arabic, Hebrew) is
+// aligned to the right edge of its box so it reads from the right.
+int metadataLineX(const GfxRenderer& renderer, const int fontId, const char* line, const int left, const int width,
+                  const bool rtl, const EpdFontFamily::Style style = EpdFontFamily::REGULAR) {
+  return rtl ? left + width - renderer.getTextWidth(fontId, line, style) : left;
+}
+
 int drawHomeTitle(const GfxRenderer& renderer, const Rect& card, const char* title, const bool compact) {
   const int titleX = card.x + kHomeCardInnerPadding;
   const int titleW = card.width - kHomeCardInnerPadding * 2;
@@ -247,9 +255,11 @@ int drawHomeTitle(const GfxRenderer& renderer, const Rect& card, const char* tit
   const int titleFont = renderer.uiMetadataFontForText(kHomeDisplayFontId, title);
   const auto lines = renderer.wrappedText(titleFont, title, titleW, maxLines, EpdFontFamily::BOLD);
   const int lineH = renderer.getLineHeightForText(titleFont, title);
+  const bool rtl = BidiUtils::startsWithRtl(title);
   int lineY = titleY;
   for (const auto& line : lines) {
-    renderer.drawText(titleFont, titleX, lineY, line.c_str(), true, EpdFontFamily::BOLD);
+    const int x = metadataLineX(renderer, titleFont, line.c_str(), titleX, titleW, rtl, EpdFontFamily::BOLD);
+    renderer.drawText(titleFont, x, lineY, line.c_str(), true, EpdFontFamily::BOLD);
     lineY += lineH;
   }
   return lineY;
@@ -272,7 +282,9 @@ void drawHomeBookIdentity(const GfxRenderer& renderer, const Rect& card, const R
     const int authorW = card.width - kHomeCardInnerPadding * 2;
     const int authorFont = renderer.uiMetadataFontForText(UI_12_FONT_ID, book.author.c_str());
     const std::string author = renderer.truncatedText(authorFont, book.author.c_str(), authorW);
-    renderer.drawText(authorFont, card.x + kHomeCardInnerPadding, identityBottom + 10, author.c_str());
+    const int authorX = metadataLineX(renderer, authorFont, author.c_str(), card.x + kHomeCardInnerPadding, authorW,
+                                      BidiUtils::startsWithRtl(book.author.c_str()));
+    renderer.drawText(authorFont, authorX, identityBottom + 10, author.c_str());
   }
 }
 
@@ -711,8 +723,10 @@ void drawBookText(const GfxRenderer& renderer, const Rect& coverRect, const Rece
   auto titleLines = renderer.wrappedText(titleFont, title, textW, kBookTitleMaxLines, EpdFontFamily::BOLD);
   int textY = coverRect.y + coverRect.height + kTitleTopGap;
   const int titleLineH = renderer.getLineHeight(titleFont);
+  const bool titleRtl = BidiUtils::startsWithRtl(title);
   for (const auto& line : titleLines) {
-    renderer.drawText(titleFont, coverRect.x, textY, line.c_str(), black, EpdFontFamily::BOLD);
+    const int x = metadataLineX(renderer, titleFont, line.c_str(), coverRect.x, textW, titleRtl, EpdFontFamily::BOLD);
+    renderer.drawText(titleFont, x, textY, line.c_str(), black, EpdFontFamily::BOLD);
     textY += titleLineH;
   }
 
@@ -723,8 +737,10 @@ void drawBookText(const GfxRenderer& renderer, const Rect& coverRect, const Rece
     auto subtitleLines = renderer.wrappedText(subtitleFont, subtitle, textW, kBookChapterMaxLines);
     const int subtitleLineH = renderer.getLineHeight(subtitleFont);
     int subtitleY = textY + kTitleChapterGap;
+    const bool subtitleRtl = BidiUtils::startsWithRtl(subtitle);
     for (const auto& line : subtitleLines) {
-      renderer.drawText(subtitleFont, coverRect.x, subtitleY, line.c_str(), black);
+      const int x = metadataLineX(renderer, subtitleFont, line.c_str(), coverRect.x, textW, subtitleRtl);
+      renderer.drawText(subtitleFont, x, subtitleY, line.c_str(), black);
       subtitleY += subtitleLineH;
     }
   }

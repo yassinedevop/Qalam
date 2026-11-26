@@ -1,5 +1,6 @@
 #include "XtcReaderChapterSelectionActivity.h"
 
+#include <BidiUtils.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -127,7 +128,11 @@ void XtcReaderChapterSelectionActivity::render(RenderLock&&) {
   for (int i = pageStartIndex; i < static_cast<int>(chapters.size()) && i < pageStartIndex + pageItems; i++) {
     const auto& chapter = chapters[i];
     const char* title = chapter.name[0] == '\0' ? tr(STR_UNNAMED) : chapter.name;
-    renderer.drawText(UI_10_FONT_ID, contentX + 20, 60 + contentY + (i % pageItems) * 30, title, i != selectorIndex);
+    // Right-to-left chapter titles hug the right edge, mirroring the left inset.
+    const int titleX = BidiUtils::startsWithRtl(title)
+                           ? contentX + contentWidth - 20 - renderer.getTextWidth(UI_10_FONT_ID, title)
+                           : contentX + 20;
+    renderer.drawText(UI_10_FONT_ID, titleX, 60 + contentY + (i % pageItems) * 30, title, i != selectorIndex);
   }
 
   // Skip button hints in landscape CW mode (they overlap content)

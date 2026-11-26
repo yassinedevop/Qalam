@@ -5,6 +5,7 @@
 #include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <HalTiltSensor.h>
+#include <BidiUtils.h>
 #include <I18n.h>
 
 #include <algorithm>
@@ -362,13 +363,18 @@ void LyraTheme::drawListWithMetrics(const GfxRenderer& renderer, Rect rect, int 
     const int titleLineHeight = renderer.getLineHeight(titleFont);
     auto item = renderer.truncatedText(titleFont, itemName.c_str(), rowTextWidth);
     const int titleY = rowSubtitle != nullptr ? itemY + 7 : centeredRowY(itemY, currentRowHeight, titleLineHeight);
-    renderer.drawText(titleFont, textX, titleY, item.c_str(), foreground);
+    // Right-to-left titles (Arabic, Hebrew) hug the row's right edge, and the row's
+    // subtitle is aligned with them, so an Arabic book reads from the right like its text.
+    const bool rowIsRtl = BidiUtils::startsWithRtl(itemName.c_str());
+    const auto rowBaseDir = rowIsRtl ? BidiUtils::BidiBaseDir::RTL : BidiUtils::BidiBaseDir::AUTO;
+    const int titleWidth = renderer.getTextWidth(titleFont, item.c_str(), EpdFontFamily::REGULAR, rowBaseDir);
+    const int titleX = rowIsRtl ? textX + rowTextWidth - titleWidth : textX;
+    renderer.drawText(titleFont, titleX, titleY, item.c_str(), foreground, EpdFontFamily::REGULAR, rowBaseDir);
 
     // Apply checkerboard dither to create gray text effect for dimmed items
     if (rowDimmed && rowDimmed(i) && !selectedRow) {
-      const int titleWidth = renderer.getTextWidth(titleFont, item.c_str());
       for (int py = titleY; py < titleY + titleLineHeight; py++)
-        for (int px = textX; px < textX + titleWidth; px++)
+        for (int px = titleX; px < titleX + titleWidth; px++)
           if ((px + py) % 2 == 0) renderer.drawPixel(px, py, false);
     }
 
@@ -395,7 +401,11 @@ void LyraTheme::drawListWithMetrics(const GfxRenderer& renderer, Rect rect, int 
       // Place the subtitle under the title's real line height: the enlarged UI
       // fonts are taller than the fixed offset this row layout was drawn for.
       // Small gap: Arabic metadata fonts descend below their nominal line height.
-      renderer.drawText(subtitleFont, textX, titleY + titleLineHeight + 6, subtitle.c_str(), foreground);
+      // Right-aligned with the title, but laid out in the subtitle's own direction:
+      // forcing RTL on mixed text like "20% · 3 min · <author>" splits "3 min" into "min 3".
+      const int subtitleX = rowIsRtl ? textX + rowTextWidth - renderer.getTextWidth(subtitleFont, subtitle.c_str())
+                                     : textX;
+      renderer.drawText(subtitleFont, subtitleX, titleY + titleLineHeight + 6, subtitle.c_str(), foreground);
     }
 
     // Draw value

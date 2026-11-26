@@ -1,5 +1,6 @@
 #include "XtcReaderMenuActivity.h"
 
+#include <BidiUtils.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -92,8 +93,13 @@ void XtcReaderMenuActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, headerHeight}, "");
 
   const int titleY = metrics.topPadding + metrics.batteryBarHeight + 3;
+  const bool titleRtl = BidiUtils::startsWithRtl(title.c_str());
   for (int i = 0; i < static_cast<int>(titleLines.size()); ++i) {
-    renderer.drawText(kTitleFontId, titleX, titleY + i * (titleLineHeight + kTitleLineGap), titleLines[i].c_str(), true,
+    // Right-to-left titles end at the same right margin the left-to-right ones start from.
+    const int lineX = titleRtl ? titleX + titleMaxWidth -
+                                     renderer.getTextWidth(kTitleFontId, titleLines[i].c_str(), EpdFontFamily::BOLD)
+                               : titleX;
+    renderer.drawText(kTitleFontId, lineX, titleY + i * (titleLineHeight + kTitleLineGap), titleLines[i].c_str(), true,
                       EpdFontFamily::BOLD);
   }
 
