@@ -163,11 +163,11 @@ static void feedChunked(ReleaseJsonParser& p, const char* json, size_t chunkSize
 static bool isTinyFirmwareAsset(const char* assetName) { return strcmp(assetName, "firmware-tiny-v2.4.1.bin") == 0; }
 
 static bool isYacpTinyFirmwareAsset(const char* assetName) {
-  return OtaReleaseAsset::matchesYacpFirmware(assetName, "-tiny.bin");
+  return OtaReleaseAsset::matchesQalamFirmware(assetName, "-tiny.bin");
 }
 
 static bool isYacpXlargeFirmwareAsset(const char* assetName) {
-  return OtaReleaseAsset::matchesYacpFirmware(assetName, "-xlarge.bin");
+  return OtaReleaseAsset::matchesQalamFirmware(assetName, "-xlarge.bin");
 }
 
 // ============================================================================
@@ -428,8 +428,8 @@ void testYacpReleaseAssetMatchers() {
       "tag_name": "v1.6.2-yacp",
       "assets": [
         {"name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt", "size": 188},
-        {"name": "YACP-1.6.2-yacp-tiny.bin", "digest": "sha256:a415811f29a348f0a06c38303acc726102c006f7db6745e18aa2399555716043", "browser_download_url": "https://example.com/YACP-1.6.2-yacp-tiny.bin", "size": 5610784},
-        {"name": "YACP-1.6.2-yacp-xlarge.bin", "digest": "sha256:4679d63bce82198b66bd284dedfce8618a4afd2148ec83210976d9971eac1cdc", "browser_download_url": "https://example.com/YACP-1.6.2-yacp-xlarge.bin", "size": 5473696}
+        {"name": "Qalam-1.6.2-yacp-tiny.bin", "digest": "sha256:a415811f29a348f0a06c38303acc726102c006f7db6745e18aa2399555716043", "browser_download_url": "https://example.com/YACP-1.6.2-yacp-tiny.bin", "size": 5610784},
+        {"name": "Qalam-1.6.2-yacp-xlarge.bin", "digest": "sha256:4679d63bce82198b66bd284dedfce8618a4afd2148ec83210976d9971eac1cdc", "browser_download_url": "https://example.com/YACP-1.6.2-yacp-xlarge.bin", "size": 5473696}
       ]
     })";
 
@@ -449,8 +449,8 @@ void testYacpReleaseAssetMatchers() {
   ASSERT_STREQ(xlargeParser.getFirmwareSha256(),
                "4679d63bce82198b66bd284dedfce8618a4afd2148ec83210976d9971eac1cdc");
 
-  ASSERT_TRUE(!OtaReleaseAsset::matchesYacpFirmware("firmware-tiny.bin", "-tiny.bin"));
-  ASSERT_TRUE(!OtaReleaseAsset::matchesYacpFirmware("YACP-1.6.2-yacp-xlarge.bin", "-tiny.bin"));
+  ASSERT_TRUE(!OtaReleaseAsset::matchesQalamFirmware("firmware-tiny.bin", "-tiny.bin"));
+  ASSERT_TRUE(!OtaReleaseAsset::matchesQalamFirmware("Qalam-1.6.2-yacp-xlarge.bin", "-tiny.bin"));
 
   printf("  passed\n");
   PASS();

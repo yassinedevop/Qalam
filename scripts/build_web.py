@@ -1,11 +1,11 @@
-"""Build the YACP web portal: compose pages from shared templates/assets,
+"""Build the Qalam web portal: compose pages from shared templates/assets,
 minify, gzip, and emit the C headers that the firmware serves from flash.
 
 Source of truth lives under web/:
   web/templates/base.html  - shared chrome (head, nav, footer, logo)
   web/pages/<slug>.{html,css,js} - per-page body, styles, script
   web/assets/style.css     - shared theme, served once at /style.css
-  web/assets/logo.png      - YACP logo, served once at /logo.png
+  web/assets/logo.png      - Qalam logo, served once at /logo.png
 
 Outputs land in src/network/html/ with the identifiers the C++ already uses.
 No third-party dependencies (runs inside the PlatformIO pre-build step)."""
@@ -26,11 +26,11 @@ JS_OUT = os.path.join(OUT, "js")
 
 # slug -> (generated identifier, <title>, active nav, extra <head> markup)
 PAGES = {
-    "home":     ("HomePageHtml",     "YACP",                   "home",     ""),
-    "files":    ("FilesPageHtml",    "Files - YACP",           "files",    '  <script src="/js/jszip.min.js"></script>'),
-    "sleep-images": ("SleepImagesPageHtml", "Sleep Images - YACP", "sleep_images", ""),
-    "settings": ("SettingsPageHtml", "Settings - YACP Reader", "settings", ""),
-    "fonts":    ("FontsPageHtml",    "Fonts - YACP",           "fonts",    ""),
+    "home":     ("HomePageHtml",     "Qalam",                   "home",     ""),
+    "files":    ("FilesPageHtml",    "Files - Qalam",           "files",    '  <script src="/js/jszip.min.js"></script>'),
+    "sleep-images": ("SleepImagesPageHtml", "Sleep Images - Qalam", "sleep_images", ""),
+    "settings": ("SettingsPageHtml", "Settings - Qalam", "settings", ""),
+    "fonts":    ("FontsPageHtml",    "Fonts - Qalam",           "fonts",    ""),
 }
 
 PRESERVE_TAGS = "pre|code|textarea|script|style"

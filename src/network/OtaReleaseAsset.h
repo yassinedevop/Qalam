@@ -18,8 +18,9 @@ inline bool endsWith(const char* value, const char* suffix) {
   return strcmp(value + valueLength - suffixLength, suffix) == 0;
 }
 
-inline bool matchesYacpFirmware(const char* assetName, const char* variantSuffix) {
-  return startsWith(assetName, "YACP-") && endsWith(assetName, variantSuffix);
+// Qalam release assets are named "Qalam-<version>-<variant>.bin".
+inline bool matchesQalamFirmware(const char* assetName, const char* variantSuffix) {
+  return startsWith(assetName, "Qalam-") && endsWith(assetName, variantSuffix);
 }
 
 }  // namespace OtaReleaseAsset

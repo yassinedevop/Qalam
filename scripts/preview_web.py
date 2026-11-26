@@ -24,7 +24,7 @@ JSZIP = os.path.join(ROOT, "src", "network", "html", "js", "jszip.min.js")
 PAGES = {
     "home":     ("/",         "CrossInk",                   "home",     ""),
     "files":    ("/files",    "Files - CrossInk",           "files",    '  <script src="/js/jszip.min.js"></script>'),
-    "sleep-images": ("/sleep-images", "Sleep Images - YACP", "sleep_images", ""),
+    "sleep-images": ("/sleep-images", "Sleep Images - Qalam", "sleep_images", ""),
     "settings": ("/settings", "Settings - CrossInk Reader", "settings", ""),
     "fonts":    ("/fonts",    "Fonts - CrossInk",           "fonts",    ""),
 }

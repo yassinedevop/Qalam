@@ -223,9 +223,9 @@ void applyLegacyFrontButtonLayout(CrossPointSettings& settings) {
 }  // namespace
 
 const char* CrossPointSettings::getDefaultDeviceName() {
-  if (gpio.deviceIsX3()) return "YACP X3";
-  if (gpio.deviceIsX4()) return "YACP X4";
-  return "YACP";
+  if (gpio.deviceIsX3()) return "Qalam X3";
+  if (gpio.deviceIsX4()) return "Qalam X4";
+  return "Qalam";
 }
 
 const char* CrossPointSettings::getEffectiveDeviceName() const {

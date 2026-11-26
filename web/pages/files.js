@@ -16,7 +16,7 @@ const SLEEP_IMAGES_DIR = "/.sleep";
 
 if (currentPath !== "/") {
   const leaf = currentPath.split("/").filter(Boolean).pop();
-  if (leaf) document.title = leaf + " - Files - YACP Reader";
+  if (leaf) document.title = leaf + " - Files - Qalam";
 }
 
 // Network status monitoring
@@ -2699,7 +2699,7 @@ function exportLogToFile(filename = null, isBatch = false) {
   }
   // Extract text from log entries
   const entries = logContainer.querySelectorAll(".log-entry");
-  let logText = `YACP Reader ${crosspointVersion} - EPUB Conversion Log\n`;
+  let logText = `Qalam ${crosspointVersion} - EPUB Conversion Log\n`;
   logText += `Generated: ${new Date().toLocaleString()}\n`;
   logText += `${"=".repeat(60)}\n\n`;
 

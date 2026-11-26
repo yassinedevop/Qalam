@@ -28,7 +28,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 
 namespace {
 #ifndef CROSSINK_OTA_RELEASE_URL
-#define CROSSINK_OTA_RELEASE_URL "https://api.github.com/repos/Sichroteph/YACP/releases/latest"
+#define CROSSINK_OTA_RELEASE_URL "https://api.github.com/repos/yassinedevop/Qalam/releases/latest"
 #endif
 
 constexpr char latestReleaseUrl[] = CROSSINK_OTA_RELEASE_URL;
@@ -150,7 +150,7 @@ void formatSha256(const uint8_t digest[32], char output[65]) {
 bool isHttpUrl(const std::string& url) { return url.rfind("http://", 0) == 0; }
 
 bool isMatchingFirmwareAssetName(const char* assetName) {
-  return OtaReleaseAsset::matchesYacpFirmware(assetName, firmwareAssetSuffix);
+  return OtaReleaseAsset::matchesQalamFirmware(assetName, firmwareAssetSuffix);
 }
 
 /*
@@ -290,7 +290,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
     return INTERNAL_UPDATE_ERROR;
   }
 
-  esp_err = esp_http_client_set_header(client_handle, "User-Agent", "CrossInk-ESP32-" CROSSINK_VERSION);
+  esp_err = esp_http_client_set_header(client_handle, "User-Agent", "Qalam-ESP32-" CROSSINK_VERSION);
   if (esp_err != ESP_OK) {
     LOG_ERR("OTA", "esp_http_client_set_header Failed : %s", esp_err_to_name(esp_err));
     esp_http_client_cleanup(client_handle);
@@ -330,12 +330,12 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   }
 
   if (compareVersions(latestVersion.c_str(), CROSSINK_VERSION) <= 0) {
-    LOG_DBG("OTA", "No newer YACP release: latest=%s current=%s", latestVersion.c_str(), CROSSINK_VERSION);
+    LOG_DBG("OTA", "No newer Qalam release: latest=%s current=%s", latestVersion.c_str(), CROSSINK_VERSION);
     return NO_UPDATE;
   }
 
   if (!releaseParser.foundFirmware()) {
-    LOG_ERR("OTA", "No YACP asset ending in %s found for release %s", firmwareAssetSuffix, latestVersion.c_str());
+    LOG_ERR("OTA", "No Qalam asset ending in %s found for release %s", firmwareAssetSuffix, latestVersion.c_str());
     return JSON_PARSE_ERROR;
   }
 

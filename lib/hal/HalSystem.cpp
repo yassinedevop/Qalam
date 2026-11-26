@@ -116,8 +116,8 @@ std::string getPanicInfo(bool full) {
   } else {
     std::string info;
 
-    info += "YACP version: " CROSSINK_VERSION;
-    info += "\nYACP variant: " CROSSINK_FIRMWARE_VARIANT;
+    info += "Qalam version: " CROSSINK_VERSION;
+    info += "\nQalam variant: " CROSSINK_FIRMWARE_VARIANT;
     info += "\n\nPanic reason: " + std::string(panicMessage);
     info += "\n\nLast logs:\n" + getLastLogs();
     info += "\n\nStack memory:\n";
