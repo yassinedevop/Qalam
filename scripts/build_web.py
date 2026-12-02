@@ -30,7 +30,6 @@ PAGES = {
     "files":    ("FilesPageHtml",    "Files - Qalam",           "files",    '  <script src="/js/jszip.min.js"></script>'),
     "sleep-images": ("SleepImagesPageHtml", "Sleep Images - Qalam", "sleep_images", ""),
     "settings": ("SettingsPageHtml", "Settings - Qalam", "settings", ""),
-    "fonts":    ("FontsPageHtml",    "Fonts - Qalam",           "fonts",    ""),
 }
 
 PRESERVE_TAGS = "pre|code|textarea|script|style"
@@ -98,7 +97,7 @@ for slug, (ident, title, active, head_extra) in PAGES.items():
     values = {
         "title": title, "v": v, "head_extra": head_extra,
         "styles": page_css, "body": page_html, "script": script,
-        "cls_home": "", "cls_files": "", "cls_sleep_images": "", "cls_settings": "", "cls_fonts": "",
+        "cls_home": "", "cls_files": "", "cls_sleep_images": "", "cls_settings": "",
     }
     values[f"cls_{active}"] = ' class="active"'
     html = minify_html(render(base, values))

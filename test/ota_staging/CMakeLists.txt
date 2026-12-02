@@ -9,7 +9,7 @@ target_include_directories(OtaStagingTest PRIVATE
   ${REPO_ROOT}/lib/Memory ${REPO_ROOT}/lib/AppVersion
 )
 target_compile_definitions(OtaStagingTest PRIVATE
-  CROSSINK_VERSION="1.7.1-yacp" CROSSPOINT_FIRMWARE_VARIANT="tiny"
+  CROSSINK_VERSION="1.0.0-qalam" CROSSPOINT_FIRMWARE_VARIANT="large16"
 )
 target_link_libraries(OtaStagingTest PRIVATE crosspoint_test_common GTest::gtest_main)
 gtest_discover_tests(OtaStagingTest)

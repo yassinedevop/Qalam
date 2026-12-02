@@ -333,8 +333,8 @@ void drawStatCell(const GfxRenderer& renderer, const int x, const int w, const i
                   const char* label) {
   constexpr int kTextSidePadding = 8;
   const int maxTextWidth = std::max(1, w - kTextSidePadding * 2);
-  int valueFontId = renderer.getTextWidth(LEXENDDECA_16_FONT_ID, value, EpdFontFamily::BOLD) <= maxTextWidth
-                              ? LEXENDDECA_16_FONT_ID
+  int valueFontId = renderer.getTextWidth(QALAM_FONT_ID, value, EpdFontFamily::BOLD) <= maxTextWidth
+                              ? QALAM_FONT_ID
                               : COMPACT_12_FONT_ID;
   int labelFontId = renderer.getTextWidth(COMPACT_10_FONT_ID, label) <= maxTextWidth ? COMPACT_10_FONT_ID : COMPACT_SMALL_FONT_ID;
   // Short cards also need room for both lines and their descenders, not just

@@ -22,6 +22,9 @@
 #include <vector>
 
 #include "../power/PowerStatsActivity.h"
+#include "../tasbeeh/AdhkarActivity.h"
+#include "../tasbeeh/DevotionDashboardActivity.h"
+#include "../tasbeeh/TasbeehActivity.h"
 #include "../reader/BookReadingStats.h"
 #include "../reader/BookStatsActivity.h"
 #include "../reader/EpubReaderUtils.h"
@@ -59,6 +62,9 @@ enum class HomeMenuAction {
   OpdsBrowser,
   ReadingStats,
   PowerStats,
+  Tasbeeh,
+  Adhkar,
+  DevotionToday,
   Bookmarks,
   FileTransfer,
   Settings,
@@ -71,7 +77,7 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  static constexpr int kCapacity = 10;
+  static constexpr int kCapacity = 12;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -265,6 +271,9 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   }
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
+  items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
+  items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
   if (hasBookmarks || hasClippings) {
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
   }
@@ -292,6 +301,9 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
   }
   items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
+  items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
+  items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
 
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   return items;
@@ -304,6 +316,9 @@ HomeMenuEntries buildYacpMenuItems(bool hasOpdsServers, bool hasReadingStats, bo
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
+  items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
+  items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
   if (hasBookmarks || hasClippings) {
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
   }
@@ -1605,6 +1620,15 @@ void HomeActivity::loop() {
           case HomeMenuAction::PowerStats:
             onPowerStatsOpen();
             break;
+          case HomeMenuAction::Tasbeeh:
+            onTasbeehOpen();
+            break;
+          case HomeMenuAction::Adhkar:
+            onAdhkarOpen();
+            break;
+          case HomeMenuAction::DevotionToday:
+            onDevotionTodayOpen();
+            break;
           case HomeMenuAction::Bookmarks:
             onSavedItemsOpen();
             break;
@@ -1857,6 +1881,15 @@ void HomeActivity::loop() {
         break;
       case HomeMenuAction::PowerStats:
         onPowerStatsOpen();
+        break;
+      case HomeMenuAction::Tasbeeh:
+        onTasbeehOpen();
+        break;
+      case HomeMenuAction::Adhkar:
+        onAdhkarOpen();
+        break;
+      case HomeMenuAction::DevotionToday:
+        onDevotionTodayOpen();
         break;
       case HomeMenuAction::Bookmarks:
         onSavedItemsOpen();
@@ -2210,6 +2243,24 @@ void HomeActivity::onReadingStatsOpen() {
 
 void HomeActivity::onPowerStatsOpen() {
   startActivityForResult(std::make_unique<PowerStatsActivity>(renderer, mappedInput), [this](const ActivityResult&) {
+    mappedInput.suppressNextConfirmRelease();
+    requestUpdate();
+  });
+}
+
+void HomeActivity::onTasbeehOpen() {
+  // Tasbeeh only exits with Back, so the next Confirm press on Home is a real one.
+  startActivityForResult(std::make_unique<TasbeehActivity>(renderer, mappedInput),
+                         [this](const ActivityResult&) { requestUpdate(); });
+}
+
+void HomeActivity::onAdhkarOpen() {
+  startActivityForResult(std::make_unique<AdhkarActivity>(renderer, mappedInput),
+                         [this](const ActivityResult&) { requestUpdate(); });
+}
+
+void HomeActivity::onDevotionTodayOpen() {
+  startActivityForResult(std::make_unique<DevotionDashboardActivity>(renderer, mappedInput), [this](const ActivityResult&) {
     mappedInput.suppressNextConfirmRelease();
     requestUpdate();
   });

@@ -455,14 +455,12 @@ bool JsonSettingsIO::loadSettings(CrossPointSettings& s, const char* json, bool*
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
   const uint8_t storedFontFamily = doc["fontFamily"] | (uint8_t)0;
   s.fontFamily = clamp(storedFontFamily, CrossPointSettings::BUILTIN_FONT_COUNT, 0);
-  // SD card font family name — not in SettingsList, load manually
-  const char* arabicFamily = doc["sdFontArabicFamilyName"] | "";
-  strncpy(s.sdFontArabicFamilyName, arabicFamily, sizeof(s.sdFontArabicFamilyName) - 1);
-  s.sdFontArabicFamilyName[sizeof(s.sdFontArabicFamilyName) - 1] = '\0';
-  const char* sfn = doc["sdFontFamilyName"] | "";
-  strncpy(s.sdFontFamilyName, sfn, sizeof(s.sdFontFamilyName) - 1);
-  s.sdFontFamilyName[sizeof(s.sdFontFamilyName) - 1] = '\0';
-  if (storedFontFamily >= CrossPointSettings::BUILTIN_FONT_COUNT) {
+  // SD-card fonts are disabled in Qalam: ignore any saved selection so an old
+  // settings file can never load an SD font into RAM.
+  s.sdFontArabicFamilyName[0] = '\0';
+  s.sdFontFamilyName[0] = '\0';
+  const bool hadSdFont = (doc["sdFontFamilyName"] | "")[0] != '\0' || (doc["sdFontArabicFamilyName"] | "")[0] != '\0';
+  if (storedFontFamily >= CrossPointSettings::BUILTIN_FONT_COUNT || hadSdFont) {
     if (needsResave) *needsResave = true;
   }
 

@@ -143,52 +143,6 @@ CrossPointSettings::FONT_SIZE firstAvailableReaderFontSize() {
   return (it != std::end(READER_FONT_SIZE_STORAGE_ORDER)) ? *it : CrossPointSettings::LARGE;
 }
 
-int getFallbackReaderFontIdForFamily(const CrossPointSettings::FONT_FAMILY family) {
-  switch (family) {
-    case CrossPointSettings::BITTER:
-#ifndef OMIT_TINY_FONT
-      return BITTER_10_FONT_ID;
-#elif !defined(OMIT_SMALL_FONT)
-      return BITTER_12_FONT_ID;
-#elif !defined(OMIT_MEDIUM_FONT)
-      return BITTER_14_FONT_ID;
-#elif !defined(OMIT_LARGE_FONT)
-      return BITTER_16_FONT_ID;
-#elif !defined(OMIT_XLARGE_FONT)
-      return BITTER_18_FONT_ID;
-#elif !defined(OMIT_HUGE_FONT)
-      return BITTER_20_FONT_ID;
-#elif !defined(OMIT_TEENSY_FONT)
-      return BITTER_8_FONT_ID;
-#elif !defined(OMIT_ITTY_BITTY_FONT)
-      return BITTER_9_FONT_ID;
-#else
-#error "No reader fonts enabled for BITTER"
-#endif
-    case CrossPointSettings::LEXENDDECA:
-    default:
-#ifndef OMIT_TINY_FONT
-      return LEXENDDECA_10_FONT_ID;
-#elif !defined(OMIT_SMALL_FONT)
-      return LEXENDDECA_12_FONT_ID;
-#elif !defined(OMIT_MEDIUM_FONT)
-      return LEXENDDECA_14_FONT_ID;
-#elif !defined(OMIT_LARGE_FONT)
-      return LEXENDDECA_16_FONT_ID;
-#elif !defined(OMIT_XLARGE_FONT)
-      return LEXENDDECA_18_FONT_ID;
-#elif !defined(OMIT_HUGE_FONT)
-      return LEXENDDECA_20_FONT_ID;
-#elif !defined(OMIT_TEENSY_FONT)
-      return LEXENDDECA_8_FONT_ID;
-#elif !defined(OMIT_ITTY_BITTY_FONT)
-      return LEXENDDECA_9_FONT_ID;
-#else
-#error "No reader fonts enabled for LEXENDDECA"
-#endif
-  }
-}
-
 // Convert legacy front button layout into explicit logical->hardware mapping.
 void applyLegacyFrontButtonLayout(CrossPointSettings& settings) {
   switch (static_cast<CrossPointSettings::FRONT_BUTTON_LAYOUT>(settings.frontButtonLayout)) {
@@ -310,28 +264,15 @@ uint8_t CrossPointSettings::legacyLineSpacingToPercent(const uint8_t legacyValue
     }
   }
 
-  switch (fontFamily) {
-    case BITTER:
-      switch (legacyValue) {
-        case TIGHT:
-          return 95;
-        case WIDE:
-          return 130;
-        case NORMAL:
-        default:
-          return 110;
-      }
-    case LEXENDDECA:
+  (void)fontFamily;
+  switch (legacyValue) {
+    case TIGHT:
+      return 90;
+    case WIDE:
+      return 120;
+    case NORMAL:
     default:
-      switch (legacyValue) {
-        case TIGHT:
-          return 90;
-        case WIDE:
-          return 120;
-        case NORMAL:
-        default:
-          return 100;
-      }
+      return 100;
   }
 }
 
@@ -714,101 +655,12 @@ bool CrossPointSettings::changeReaderFontSize(const bool larger) {
 }
 
 int CrossPointSettings::getReaderFontId() const {
-  // Check SD card font first
-  if (sdFontFamilyName[0] != '\0' && sdFontIdResolver) {
-    int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, fontSize);
-    if (id != 0) return id;
-    // Fall through to built-in if SD font not found
-  }
-
+  // SD-card fonts are disabled: they loaded glyph tables into RAM and caused
+  // out-of-memory errors. Every book renders with the built-in font.
   return getBuiltInReaderFontId();
 }
 
 int CrossPointSettings::getBuiltInReaderFontId() const {
-  const FONT_SIZE effectiveSize = getEffectiveReaderFontSize();
-
-  switch (fontFamily) {
-    case LEXENDDECA:
-    default:
-      switch (effectiveSize) {
-#ifndef OMIT_TEENSY_FONT
-        case TEENSY:
-          return LEXENDDECA_8_FONT_ID;
-#endif
-#ifndef OMIT_ITTY_BITTY_FONT
-        case ITTY_BITTY:
-          return LEXENDDECA_9_FONT_ID;
-#endif
-#ifndef OMIT_TINY_FONT
-        case TINY:
-          return LEXENDDECA_10_FONT_ID;
-#endif
-#ifndef OMIT_SMALL_FONT
-        case SMALL:
-          return LEXENDDECA_12_FONT_ID;
-#endif
-#ifndef OMIT_MEDIUM_FONT
-        case MEDIUM:
-        default:
-          return LEXENDDECA_14_FONT_ID;
-#endif
-#ifndef OMIT_LARGE_FONT
-        case LARGE:
-#ifdef OMIT_MEDIUM_FONT
-        default:
-#endif
-          return LEXENDDECA_16_FONT_ID;
-#endif
-#ifndef OMIT_XLARGE_FONT
-        case EXTRA_LARGE:
-          return LEXENDDECA_18_FONT_ID;
-#endif
-#ifndef OMIT_HUGE_FONT
-        case HUGE_SIZE:
-          return LEXENDDECA_20_FONT_ID;
-#endif
-      }
-      return getFallbackReaderFontIdForFamily(LEXENDDECA);
-    case BITTER:
-      switch (effectiveSize) {
-#ifndef OMIT_TEENSY_FONT
-        case TEENSY:
-          return BITTER_8_FONT_ID;
-#endif
-#ifndef OMIT_ITTY_BITTY_FONT
-        case ITTY_BITTY:
-          return BITTER_9_FONT_ID;
-#endif
-#ifndef OMIT_TINY_FONT
-        case TINY:
-          return BITTER_10_FONT_ID;
-#endif
-#ifndef OMIT_SMALL_FONT
-        case SMALL:
-          return BITTER_12_FONT_ID;
-#endif
-#ifndef OMIT_MEDIUM_FONT
-        case MEDIUM:
-        default:
-          return BITTER_14_FONT_ID;
-#endif
-#ifndef OMIT_LARGE_FONT
-        case LARGE:
-#ifdef OMIT_MEDIUM_FONT
-        default:
-#endif
-          return BITTER_16_FONT_ID;
-#endif
-#ifndef OMIT_XLARGE_FONT
-        case EXTRA_LARGE:
-          return BITTER_18_FONT_ID;
-#endif
-#ifndef OMIT_HUGE_FONT
-        case HUGE_SIZE:
-          return BITTER_20_FONT_ID;
-#endif
-      }
-      return getFallbackReaderFontIdForFamily(BITTER);
-  }
-  return getFallbackReaderFontIdForFamily(static_cast<FONT_FAMILY>(fontFamily));
+  // Qalam ships one reading font (one size, one style, Arabic in its fallback).
+  return QALAM_FONT_ID;
 }

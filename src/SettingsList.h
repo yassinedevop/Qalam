@@ -318,15 +318,9 @@ inline const std::vector<SettingInfo>& getBaseSettingsList() {
                             StrId::STR_CAT_DISPLAY));
 
     // --- Reader ---
-    // Built-in font-family entry. Replaced per-call with a registry-aware
-    // version when SD fonts are installed.
-    add(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &CrossPointSettings::fontFamily,
-                          {StrId::STR_LEXEND_DECA, StrId::STR_BITTER}, "fontFamily", StrId::STR_CAT_READER));
+    // Qalam has one built-in reading font, so there is no font-family choice and
+    // no SD-card font options (SD fonts were removed to avoid out-of-memory errors).
     add(buildBuiltinFontSizeSetting());
-    add(SettingInfo::Enum(StrId::STR_SD_FONT_SIZE_RANGE, &CrossPointSettings::sdFontSizeRange,
-                          {StrId::STR_FONT_RANGE_TEENSY, StrId::STR_FONT_RANGE_TINY, StrId::STR_FONT_RANGE_XLARGE,
-                           StrId::STR_FONT_RANGE_NO_EMOJI, StrId::STR_FONT_RANGE_ALL},
-                          "sdFontSizeRange", StrId::STR_CAT_READER));
     add(SettingInfo::Value(StrId::STR_LINE_SPACING, &CrossPointSettings::lineHeightPercent,
                            {CrossPointSettings::MIN_LINE_HEIGHT_PERCENT, CrossPointSettings::MAX_LINE_HEIGHT_PERCENT,
                             CrossPointSettings::LINE_HEIGHT_PERCENT_STEP},
@@ -751,10 +745,7 @@ inline std::vector<SettingInfo> buildGroupedReaderSettingsList(const std::vector
   };
 
   readerSettings.push_back(SettingInfo::SectionHeader(StrId::STR_READER_FONT_OPTIONS));
-  addReaderSetting(StrId::STR_FONT_FAMILY);
   addReaderSetting(StrId::STR_FONT_SIZE);
-  readerSettings.push_back(SettingInfo::Action(StrId::STR_MANAGE_FONTS, SettingAction::DownloadFonts));
-  addReaderSetting(StrId::STR_SD_FONT_SIZE_RANGE);
 
   readerSettings.push_back(SettingInfo::SectionHeader(StrId::STR_READER_PAGE_LAYOUT));
   addReaderSetting(StrId::STR_LINE_SPACING);
@@ -808,11 +799,8 @@ inline std::vector<SettingInfo> buildReaderSettingsParentList(const std::vector<
 inline std::vector<SettingInfo> buildReaderFontSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
   settings.reserve(5);
-  addSettingByName(settings, allSettings, StrId::STR_FONT_FAMILY);
   addSettingByName(settings, allSettings, StrId::STR_FONT_SIZE);
   addSettingByName(settings, allSettings, StrId::STR_LINE_SPACING);
-  settings.push_back(SettingInfo::Action(StrId::STR_MANAGE_FONTS, SettingAction::DownloadFonts));
-  addSettingByName(settings, allSettings, StrId::STR_SD_FONT_SIZE_RANGE);
   addSettingByName(settings, allSettings, StrId::STR_TEXT_AA);
   return settings;
 }

@@ -84,6 +84,9 @@ class HomeActivity final : public Activity {
   void onOpdsBrowserOpen();
   void onReadingStatsOpen();
   void onPowerStatsOpen();
+  void onTasbeehOpen();
+  void onAdhkarOpen();
+  void onDevotionTodayOpen();
   void onSavedItemsOpen();
 
   int getMenuItemCount() const;

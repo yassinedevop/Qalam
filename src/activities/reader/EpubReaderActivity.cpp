@@ -898,17 +898,13 @@ void applyScriptFontChoice(const Epub& epub) {
 }
 
 uint8_t clampedStoredReaderFontSize(const EpubReaderActivity::ReaderSettingsSnapshot& in) {
-  if (in.sdFontFamilyName[0] != '\0') {
-    return std::min<uint8_t>(in.fontSize, CrossPointSettings::SD_FONT_MAX_SIZE_STEPS - 1);
-  }
   const uint8_t builtinSizeCount = CrossPointSettings::getActiveReaderFontSizeCount();
   return in.fontSize < builtinSizeCount ? in.fontSize : SETTINGS.fontSize;
 }
 
 void applyReaderSettings(const EpubReaderActivity::ReaderSettingsSnapshot& in) {
   SETTINGS.fontFamily = in.fontFamily < CrossPointSettings::BUILTIN_FONT_COUNT ? in.fontFamily : SETTINGS.fontFamily;
-  std::strncpy(SETTINGS.sdFontFamilyName, in.sdFontFamilyName, sizeof(SETTINGS.sdFontFamilyName) - 1);
-  SETTINGS.sdFontFamilyName[sizeof(SETTINGS.sdFontFamilyName) - 1] = '\0';
+  SETTINGS.sdFontFamilyName[0] = '\0';  // SD-card fonts are disabled; per-book SD choices are ignored.
   SETTINGS.fontSize = clampedStoredReaderFontSize(in);
   SETTINGS.lineHeightPercent = CrossPointSettings::clampedLineHeightPercent(in.lineHeightPercent);
   SETTINGS.orientation = in.orientation < CrossPointSettings::ORIENTATION_COUNT ? in.orientation : SETTINGS.orientation;

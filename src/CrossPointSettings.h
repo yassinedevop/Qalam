@@ -144,7 +144,7 @@ class CrossPointSettings {
   };
 
   // Font family options (built-in fonts only; SD card fonts use sdFontFamilyName)
-  enum FONT_FAMILY { LEXENDDECA = 0, BITTER = 1, FONT_FAMILY_COUNT };
+  enum FONT_FAMILY { QALAM = 0, FONT_FAMILY_COUNT };
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
   // Font size options
   enum FONT_SIZE {
@@ -354,7 +354,7 @@ class CrossPointSettings {
   // Text rendering settings
   uint8_t extraParagraphSpacing = 1;
   uint8_t forceParagraphIndents = 0;
-  uint8_t textAntiAliasing = 1;
+  uint8_t textAntiAliasing = 0;  // off by default: one render and one refresh per page (faster, less power)
   uint8_t readerDarkMode = 0;
   // Short power button action behaviour
   uint8_t shortPwrBtn = IGNORE;
@@ -389,7 +389,7 @@ class CrossPointSettings {
   uint8_t readerFrontButtonLeft = FRONT_HW_LEFT;
   uint8_t readerFrontButtonRight = FRONT_HW_RIGHT;
   // Reader font settings
-  uint8_t fontFamily = LEXENDDECA;
+  uint8_t fontFamily = QALAM;
   uint8_t fontSize = MEDIUM;
 #if defined(OMIT_EMOJI_FONTS)
   uint8_t sdFontSizeRange = SD_FONT_RANGE_NO_EMOJI;

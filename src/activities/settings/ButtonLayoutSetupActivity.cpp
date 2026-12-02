@@ -69,7 +69,7 @@ void ButtonLayoutSetupActivity::applySelection() {
       SETTINGS.refreshFrequency = CrossPointSettings::REFRESH_30;
       SETTINGS.refreshAction = CrossPointSettings::REFRESH_ACTION_FULL;
     }
-    SETTINGS.textAntiAliasing = 1;
+    SETTINGS.textAntiAliasing = 0;  // faster page turns and longer battery; can be turned on in Settings
     SETTINGS.sleepTimeoutMinutes = 5;
   } else if (selectedLayout == Layout::CrossInk) {
     // CrossInk-compatible physical order: Back, Confirm, Left, Right.

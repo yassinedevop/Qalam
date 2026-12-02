@@ -51,7 +51,7 @@ class OtaStagingTest : public testing::Test {
   }
   void manifest(size_t size = 8192, std::string digest = std::string(64, '0'), const char* scheme = "https") {
     state.manifest =
-        "{\"tag_name\":\"v1.7.2-yacp\",\"assets\":[{\"name\":\"YACP-1.7.2-yacp-tiny.bin\","
+        "{\"tag_name\":\"v1.0.1-qalam\",\"assets\":[{\"name\":\"Qalam-1.0.1-qalam-large16.bin\","
         "\"size\":" +
         std::to_string(size) + ",\"sha256\":\"" + digest + "\",\"browser_download_url\":\"" + scheme +
         "://example.test/firmware.bin\"}]}";

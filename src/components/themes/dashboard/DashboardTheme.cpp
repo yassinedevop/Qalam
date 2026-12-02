@@ -71,7 +71,7 @@ constexpr int kHomeHintRadius = 15;
 #ifdef OMIT_LARGE_FONT
 constexpr int kHomeDisplayFontId = UI_12_FONT_ID;
 #else
-constexpr int kHomeDisplayFontId = LEXENDDECA_16_FONT_ID;
+constexpr int kHomeDisplayFontId = QALAM_FONT_ID;
 #endif
 
 bool isWideScreen(const GfxRenderer& renderer) { return renderer.getScreenWidth() >= 560; }
