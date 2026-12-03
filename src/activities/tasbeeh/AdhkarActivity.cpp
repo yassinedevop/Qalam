@@ -18,27 +18,52 @@ constexpr int TEXT_FONT = QALAM_FONT_ID;  // Amiri for Arabic, with tashkeel and
 constexpr int EXTRA_LINE_GAP = 16;        // room for stacked harakat
 constexpr uint8_t FAST_REFRESHES_PER_CLEAN = 12;
 
-const char* sessionTitle(const DevotionLog::Session s) {
-  return s == DevotionLog::MORNING ? "أذكار الصباح" : "أذكار المساء";
+using Kind = AdhkarActivity::Kind;
+constexpr uint8_t KIND_COUNT = static_cast<uint8_t>(Kind::Count);
+
+const char* sessionTitle(const Kind k) {
+  switch (k) {
+    case Kind::Morning:
+      return "أذكار الصباح";
+    case Kind::Evening:
+      return "أذكار المساء";
+    case Kind::AfterPrayer:
+      return "أذكار بعد الصلاة";
+    default:
+      return "أذكار بعد الفجر والمغرب";
+  }
 }
 
-bool belongsTo(const adhkar::Dhikr& d, const DevotionLog::Session s) {
-  if (d.session == adhkar::Session::Both) return true;
-  return s == DevotionLog::MORNING ? d.session == adhkar::Session::MorningOnly
-                                   : d.session == adhkar::Session::EveningOnly;
+uint8_t sessionBit(const Kind k) {
+  switch (k) {
+    case Kind::Morning:
+      return adhkar::SESSION_MORNING;
+    case Kind::Evening:
+      return adhkar::SESSION_EVENING;
+    case Kind::AfterPrayer:
+      return adhkar::SESSION_AFTER_PRAYER;
+    default:
+      return adhkar::SESSION_AFTER_FAJR_MAGHRIB;
+  }
 }
 
-uint8_t sessionSize(const DevotionLog::Session s) {
+// Morning and evening progress is kept per day; the after-prayer adhkar are not.
+bool isDaily(const Kind k) { return k == Kind::Morning || k == Kind::Evening; }
+DevotionLog::Session logSession(const Kind k) {
+  return k == Kind::Evening ? DevotionLog::EVENING : DevotionLog::MORNING;
+}
+
+uint8_t sessionSize(const Kind k) {
   uint8_t n = 0;
-  for (const auto& d : adhkar::ALL) n += belongsTo(d, s) ? 1 : 0;
+  for (const auto& d : adhkar::ALL) n += (d.sessions & sessionBit(k)) ? 1 : 0;
   return n;
 }
 
 // Morning adhkar from 3:00 until 15:00 (around Asr), evening adhkar otherwise.
-DevotionLog::Session sessionForNow() {
+Kind sessionForNow() {
   ReadingStatsDateTime now;
-  if (!getCurrentLocalReadingStatsDateTime(now)) return DevotionLog::MORNING;
-  return (now.hour >= 3 && now.hour < 15) ? DevotionLog::MORNING : DevotionLog::EVENING;
+  if (!getCurrentLocalReadingStatsDateTime(now)) return Kind::Morning;
+  return (now.hour >= 3 && now.hour < 15) ? Kind::Morning : Kind::Evening;
 }
 
 void drawRightAligned(const GfxRenderer& renderer, const int fontId, const int rightX, const int y, const char* text,
@@ -56,7 +81,7 @@ void drawCentered(const GfxRenderer& renderer, const int fontId, const int y, co
 
 void AdhkarActivity::onEnter() {
   Activity::onEnter();
-  chooserIndex = sessionForNow() == DevotionLog::MORNING ? 0 : 1;
+  chooserIndex = static_cast<uint8_t>(sessionForNow());
   (void)devotionLog.today();  // load the log and roll the day before the chooser shows progress
   requestUpdate();
 }
@@ -66,24 +91,35 @@ void AdhkarActivity::onExit() {
   Activity::onExit();
 }
 
-void AdhkarActivity::openSession(const DevotionLog::Session s) {
-  session = s;
+void AdhkarActivity::openSession(const Kind k) {
+  kind = k;
   sessionAdhkar.clear();
   for (uint8_t i = 0; i < adhkar::COUNT; i++) {
-    if (belongsTo(adhkar::ALL[i], s)) sessionAdhkar.push_back(i);
+    if (adhkar::ALL[i].sessions & sessionBit(k)) sessionAdhkar.push_back(i);
   }
 
-  const auto& day = devotionLog.today();
-  if (day.adhkarDone[s]) {
+  if (!isDaily(k)) {
+    startFromTop();  // said after each prayer: always from the beginning
+  } else if (devotionLog.today().adhkarDone[logSession(k)]) {
     screen = Screen::Complete;
   } else {
-    pos = std::min<uint8_t>(day.adhkarPos[s], static_cast<uint8_t>(sessionAdhkar.size() - 1));
-    reps = day.adhkarReps[s];
+    const auto& day = devotionLog.today();
+    pos = std::min<uint8_t>(day.adhkarPos[logSession(k)], static_cast<uint8_t>(sessionAdhkar.size() - 1));
+    reps = day.adhkarReps[logSession(k)];
     textPage = 0;
     screen = Screen::Reading;
     layoutCurrent();
   }
   forceCleanRefresh = true;
+}
+
+void AdhkarActivity::startFromTop() {
+  if (isDaily(kind)) devotionLog.resetAdhkar(logSession(kind));
+  pos = 0;
+  reps = 0;
+  textPage = 0;
+  screen = Screen::Reading;
+  layoutCurrent();
 }
 
 int AdhkarActivity::textTop() const {
@@ -109,15 +145,19 @@ void AdhkarActivity::layoutCurrent() {
 }
 
 void AdhkarActivity::storeProgress(const bool done) {
-  devotionLog.setAdhkarProgress(session, pos, reps, done);
+  if (isDaily(kind)) devotionLog.setAdhkarProgress(logSession(kind), pos, reps, done);
 }
 
 void AdhkarActivity::advanceDhikr() {
   reps = 0;
   textPage = 0;
   if (pos + 1 >= sessionAdhkar.size()) {
-    storeProgress(true);
-    devotionLog.resetAdhkar(session);  // a new reading next time starts from the top
+    if (isDaily(kind)) {
+      storeProgress(true);
+      devotionLog.resetAdhkar(logSession(kind));  // a new reading next time starts from the top
+    } else {
+      devotionLog.addAfterPrayer();
+    }
     devotionLog.save();
     screen = Screen::Complete;
     forceCleanRefresh = true;
@@ -180,10 +220,12 @@ void AdhkarActivity::loop() {
     RenderLock lock(*this);
     switch (screen) {
       case Screen::Chooser:
-        if (forward || backward) {
-          chooserIndex ^= 1;
+        if (forward) {
+          chooserIndex = static_cast<uint8_t>((chooserIndex + 1) % KIND_COUNT);
+        } else if (backward) {
+          chooserIndex = static_cast<uint8_t>((chooserIndex + KIND_COUNT - 1) % KIND_COUNT);
         } else if (confirm) {
-          openSession(chooserIndex == 0 ? DevotionLog::MORNING : DevotionLog::EVENING);
+          openSession(static_cast<Kind>(chooserIndex));
         }
         break;
       case Screen::Reading:
@@ -205,16 +247,7 @@ void AdhkarActivity::loop() {
           forceCleanRefresh = true;
         } else if (confirm) {
           // Read the session again.
-          devotionLog.resetAdhkar(session);
-          pos = 0;
-          reps = 0;
-          textPage = 0;
-          screen = Screen::Reading;
-          sessionAdhkar.clear();
-          for (uint8_t i = 0; i < adhkar::COUNT; i++) {
-            if (belongsTo(adhkar::ALL[i], session)) sessionAdhkar.push_back(i);
-          }
-          layoutCurrent();
+          startFromTop();
           forceCleanRefresh = true;
         }
         break;
@@ -245,30 +278,33 @@ void AdhkarActivity::renderChooser() {
   const int screenWidth = renderer.getScreenWidth();
   const int x = metrics.contentSidePadding;
   const int w = screenWidth - 2 * x;
-  const int rowH = renderer.getLineHeight(UI_12_FONT_ID) * 2 + 30;
-  int y = CompactHeader::contentTop(metrics) + 30;
+  const int rowH = renderer.getLineHeight(UI_12_FONT_ID) + renderer.getLineHeight(SMALL_FONT_ID) + 26;
+  const int gap = 12;
+  int y = CompactHeader::contentTop(metrics) + 16;
 
   const auto& day = devotionLog.today();
-  for (uint8_t i = 0; i < 2; i++) {
-    const auto s = i == 0 ? DevotionLog::MORNING : DevotionLog::EVENING;
+  for (uint8_t i = 0; i < KIND_COUNT; i++) {
+    const auto k = static_cast<Kind>(i);
     const bool selected = chooserIndex == i;
     renderer.drawRoundedRect(x, y, w, rowH, selected ? 4 : 1, 12, true);
 
     const int right = x + w - 18;
-    const int nameY = y + 14;
-    drawRightAligned(renderer, UI_12_FONT_ID, right, nameY, sessionTitle(s), true, EpdFontFamily::BOLD);
+    drawRightAligned(renderer, UI_12_FONT_ID, right, y + 8, sessionTitle(k), true, EpdFontFamily::BOLD);
 
-    char status[40];
-    if (day.adhkarDone[s]) {
+    char status[48];
+    if (!isDaily(k)) {
+      snprintf(status, sizeof(status), "%u %s  ·  %s %u/5", static_cast<unsigned>(sessionSize(k)),
+               tr(STR_ADHKAR_ITEMS), tr(STR_DEVOTION_TODAY), static_cast<unsigned>(day.afterPrayer));
+    } else if (day.adhkarDone[logSession(k)]) {
       snprintf(status, sizeof(status), "%s", tr(STR_ADHKAR_DONE_TODAY));
-    } else if (day.adhkarPos[s] > 0 || day.adhkarReps[s] > 0) {
-      snprintf(status, sizeof(status), "%u / %u", static_cast<unsigned>(day.adhkarPos[s]),
-               static_cast<unsigned>(sessionSize(s)));
+    } else if (day.adhkarPos[logSession(k)] > 0 || day.adhkarReps[logSession(k)] > 0) {
+      snprintf(status, sizeof(status), "%u / %u", static_cast<unsigned>(day.adhkarPos[logSession(k)]),
+               static_cast<unsigned>(sessionSize(k)));
     } else {
-      snprintf(status, sizeof(status), "%u %s", static_cast<unsigned>(sessionSize(s)), tr(STR_ADHKAR_ITEMS));
+      snprintf(status, sizeof(status), "%u %s", static_cast<unsigned>(sessionSize(k)), tr(STR_ADHKAR_ITEMS));
     }
-    renderer.drawText(SMALL_FONT_ID, x + 18, y + rowH - renderer.getLineHeight(SMALL_FONT_ID) - 14, status);
-    y += rowH + 24;
+    renderer.drawText(SMALL_FONT_ID, x + 18, y + rowH - renderer.getLineHeight(SMALL_FONT_ID) - 10, status);
+    y += rowH + gap;
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "<", ">");
@@ -300,7 +336,7 @@ void AdhkarActivity::renderReading() {
   scope.endScanAndPrewarm();
 
   renderer.clearScreen();
-  CompactHeader::drawTitleWithoutStatus(renderer, sessionTitle(session));
+  CompactHeader::drawTitleWithoutStatus(renderer, sessionTitle(kind));
 
   char position[24];
   snprintf(position, sizeof(position), "%u / %u", static_cast<unsigned>(pos + 1),
@@ -336,14 +372,14 @@ void AdhkarActivity::renderReading() {
 
 void AdhkarActivity::renderComplete() {
   renderer.clearScreen();
-  CompactHeader::drawTitleWithoutStatus(renderer, sessionTitle(session));
+  CompactHeader::drawTitleWithoutStatus(renderer, sessionTitle(kind));
 
   // Stack the three lines by their real heights (Arabic marks need extra room).
-  const int titleH = renderer.getLineHeightForText(TASBEEH_ARABIC_FONT_ID, sessionTitle(session)) + 20;
+  const int titleH = renderer.getLineHeightForText(TASBEEH_ARABIC_FONT_ID, sessionTitle(kind)) + 20;
   const int doneH = renderer.getLineHeight(UI_12_FONT_ID) + 24;
   const int duaH = renderer.getLineHeightForText(TEXT_FONT, "تقبل الله منا ومنكم");
   int y = (renderer.getScreenHeight() - titleH - doneH - duaH) / 2;
-  drawCentered(renderer, TASBEEH_ARABIC_FONT_ID, y, sessionTitle(session));
+  drawCentered(renderer, TASBEEH_ARABIC_FONT_ID, y, sessionTitle(kind));
   y += titleH;
   drawCentered(renderer, UI_12_FONT_ID, y, tr(STR_ADHKAR_COMPLETED), EpdFontFamily::BOLD);
   y += doneH;

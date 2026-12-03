@@ -102,6 +102,12 @@ void DevotionLog::resetAdhkar(const Session session) {
   dirty_ = true;
 }
 
+void DevotionLog::addAfterPrayer() {
+  Day& day = today();
+  if (day.afterPrayer < UINT8_MAX) day.afterPrayer++;
+  dirty_ = true;
+}
+
 void DevotionLog::save() {
   if (!dirty_) return;
   Storage.mkdir(LOG_DIR);

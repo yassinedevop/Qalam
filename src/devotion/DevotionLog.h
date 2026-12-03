@@ -21,7 +21,8 @@ class DevotionLog {
     uint8_t adhkarPos[2] = {0, 0};   // next dhikr to read, per session
     uint8_t adhkarReps[2] = {0, 0};  // repetitions done of that dhikr
     uint8_t adhkarDone[2] = {0, 0};  // 1 once the whole session was finished
-    uint8_t reserved[2] = {0, 0};
+    uint8_t afterPrayer = 0;  // times the after-prayer adhkar were completed (was reserved: same file layout)
+    uint8_t reserved = 0;
   };
 
   // Today's entry (rolls the week forward when the date changed).
@@ -35,6 +36,7 @@ class DevotionLog {
   void addTasbeeh(uint32_t amount);
   void setAdhkarProgress(Session session, uint8_t pos, uint8_t reps, bool done);
   void resetAdhkar(Session session);
+  void addAfterPrayer();
 
   // Writes only when something changed.
   void save();

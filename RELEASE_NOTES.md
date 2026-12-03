@@ -17,10 +17,14 @@ screen lets you flash it again.
   Each dhikr has its own screen and a repetition counter (for example ×3 or ×100), and long ones such as
   Ayat al-Kursi span several pages. Progress is kept for the day, so you can stop and continue later. The
   session is pre-selected from the time of day.
+- **Adhkar after the prayer (أذكار بعد الصلاة):** the adhkar after the salam, plus a second session with the
+  extra adhkar said after Fajr and Maghrib. They start from the top each time, and every completion counts
+  toward today's prayers (for example 3/5).
 - **Tasbeeh:** count with any page button. The after-prayer set (سبحان الله 33, الحمد لله 33, الله أكبر 34)
   moves on by itself, plus free counting for أستغفر الله, لا إله إلا الله and الصلاة على النبي ﷺ. Hold Back to
   reset.
-- **Today dashboard:** today's tasbeeh, morning and evening adhkar and reading time, plus the last 7 days.
+- **Today dashboard:** today's tasbeeh, morning and evening adhkar, after-prayer adhkar and reading time,
+  plus the last 7 days.
 - **Arabic reading:** shaping and right-to-left layout in books and menus, including Quranic marks.
 - **More reliable and lighter:** one reading font that covers Latin, Arabic and symbols, with much smaller
   memory buffers. This fixes out-of-memory errors when opening some files.
@@ -39,4 +43,4 @@ screen lets you flash it again.
 Built on [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) and
 [YACP](https://github.com/Sichroteph/YACP). Fonts: Amiri, Noto Sans, Inter and IBM Plex Sans Hebrew (SIL OFL 1.1).
 Adhkar text from [Morning and Evening Adhkar DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB)
-(MIT), following *Hisn al-Muslim*.
+and [hisnmuslim_app](https://github.com/rn0x/hisnmuslim_app) (both MIT), following *Hisn al-Muslim*.

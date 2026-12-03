@@ -6,10 +6,12 @@ reliability, speed and Arabic reading.
 - **Arabic reading:** shaping and right-to-left layout in books and the UI, full tashkeel and Quranic marks.
 - **One light reading font:** Noto Sans + Inter for Latin, Greek, Cyrillic and symbols, Amiri for Arabic. Small
   decompression buffers keep memory use low.
-- **Adhkar:** morning and evening adhkar (أذكار الصباح والمساء) from Hisn al-Muslim, with a repetition counter for
-  each dhikr and progress kept for the day.
+- **Adhkar:** morning and evening adhkar (أذكار الصباح والمساء) and the adhkar after the prayer
+  (أذكار بعد الصلاة, with the extra adhkar after Fajr and Maghrib), from Hisn al-Muslim, with a repetition
+  counter for each dhikr.
 - **Tasbeeh:** a counter for the after-prayer set (33 / 33 / 34) and free counting, using any page button.
-- **Today:** a dashboard of today's tasbeeh, adhkar and reading time, plus the last 7 days.
+- **Today:** a dashboard of today's tasbeeh, adhkar (including how many prayers) and reading time, plus the
+  last 7 days.
 
 ## Install
 
@@ -40,8 +42,9 @@ Release assets must be named `Qalam-<version>-large16.bin`; the updater ignores 
   [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic),
   [Inter](https://github.com/rsms/inter) and
   [IBM Plex Sans Hebrew](https://github.com/IBM/plex).
-- Adhkar text: [Morning and Evening Adhkar DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB)
-  by Seen Arabic (MIT, see `assets/adhkar/`), following *Hisn al-Muslim* by Sa'id bin Ali bin Wahf al-Qahtani.
+- Adhkar text, following *Hisn al-Muslim* by Sa'id bin Ali bin Wahf al-Qahtani (see `assets/adhkar/`):
+  [Morning and Evening Adhkar DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) by Seen Arabic
+  (MIT) and [hisnmuslim_app](https://github.com/rn0x/hisnmuslim_app) by rn0x (MIT).
 
 ## License
 

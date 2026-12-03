@@ -15,10 +15,19 @@
 #include "fontIds.h"
 
 namespace {
-uint8_t sessionSize(const adhkar::Session only) {
+uint8_t sessionSize(const uint8_t sessionBit) {
   uint8_t n = 0;
-  for (const auto& d : adhkar::ALL) n += (d.session == adhkar::Session::Both || d.session == only) ? 1 : 0;
+  for (const auto& d : adhkar::ALL) n += (d.sessions & sessionBit) ? 1 : 0;
   return n;
+}
+
+// After-prayer adhkar: completions today out of the five daily prayers.
+void formatAfterPrayer(char* buf, const size_t len, const DevotionLog::Day& day) {
+  if (day.afterPrayer == 0) {
+    snprintf(buf, len, "-");
+  } else {
+    snprintf(buf, len, "%u/5", static_cast<unsigned>(day.afterPrayer));
+  }
 }
 
 void drawCenteredIn(const GfxRenderer& renderer, const int fontId, const int x, const int w, const int y,
@@ -58,8 +67,8 @@ void DevotionDashboardActivity::onEnter() {
   Activity::onEnter();
   hasDate = DevotionLog::hasDate();
   days = devotionLog.days();
-  morningTotal = sessionSize(adhkar::Session::MorningOnly);
-  eveningTotal = sessionSize(adhkar::Session::EveningOnly);
+  morningTotal = sessionSize(adhkar::SESSION_MORNING);
+  eveningTotal = sessionSize(adhkar::SESSION_EVENING);
 
   // Reading minutes come from the reader's own daily history.
   if (hasDate) {
@@ -118,29 +127,34 @@ void DevotionDashboardActivity::render(RenderLock&&) {
   formatMinutes(value, sizeof(value), readingMinutes[0]);
   drawCard(renderer, x + cardW + gap, y, cardW, cardH, value, tr(STR_DEVOTION_READING), UI_12_FONT_ID);
   y += cardH + gap;
+  const int smallCardW = (w - 2 * gap) / 3;
   formatAdhkar(value, sizeof(value), today, DevotionLog::MORNING, morningTotal);
-  drawCard(renderer, x, y, cardW, cardH, value, tr(STR_DEVOTION_MORNING), QALAM_FONT_ID);
+  drawCard(renderer, x, y, smallCardW, cardH, value, tr(STR_DEVOTION_AM), QALAM_FONT_ID);
   formatAdhkar(value, sizeof(value), today, DevotionLog::EVENING, eveningTotal);
-  drawCard(renderer, x + cardW + gap, y, cardW, cardH, value, tr(STR_DEVOTION_EVENING), QALAM_FONT_ID);
+  drawCard(renderer, x + smallCardW + gap, y, smallCardW, cardH, value, tr(STR_DEVOTION_PM), QALAM_FONT_ID);
+  formatAfterPrayer(value, sizeof(value), today);
+  drawCard(renderer, x + 2 * (smallCardW + gap), y, w - 2 * (smallCardW + gap), cardH, value,
+           tr(STR_DEVOTION_SALAH), QALAM_FONT_ID);
   y += cardH + 22;
 
   // Last seven days.
   renderer.drawText(COMPACT_10_FONT_ID, x, y, tr(STR_DEVOTION_LAST_7_DAYS), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(COMPACT_10_FONT_ID) + 8;
 
-  const int colW[5] = {w * 26 / 100, w * 22 / 100, w * 16 / 100, w * 16 / 100, 0};
-  const int lastW = w - colW[0] - colW[1] - colW[2] - colW[3];
-  const char* headers[5] = {tr(STR_DEVOTION_DAY), tr(STR_TASBEEH), tr(STR_DEVOTION_AM), tr(STR_DEVOTION_PM),
-                            tr(STR_DEVOTION_READING)};
+  constexpr int COLS = 6;
+  const int colW[COLS] = {w * 21 / 100, w * 17 / 100, w * 15 / 100, w * 15 / 100, w * 14 / 100, 0};
+  const int lastW = w - colW[0] - colW[1] - colW[2] - colW[3] - colW[4];
+  const char* headers[COLS] = {tr(STR_DEVOTION_DAY), tr(STR_TASBEEH),       tr(STR_DEVOTION_AM),
+                               tr(STR_DEVOTION_PM),  tr(STR_DEVOTION_SALAH_COL), tr(STR_DEVOTION_READING)};
   const int rowH = renderer.getLineHeight(QALAM_FONT_ID) + 2;
   auto columnX = [&](const int col) {
     int cx = x;
     for (int i = 0; i < col; i++) cx += colW[i];
     return cx;
   };
-  auto columnW = [&](const int col) { return col == 4 ? lastW : colW[col]; };
+  auto columnW = [&](const int col) { return col == COLS - 1 ? lastW : colW[col]; };
 
-  for (int c = 0; c < 5; c++) {
+  for (int c = 0; c < COLS; c++) {
     drawCenteredIn(renderer, COMPACT_SMALL_FONT_ID, columnX(c), columnW(c), y, headers[c]);
   }
   y += renderer.getLineHeight(COMPACT_SMALL_FONT_ID) + 4;
@@ -152,7 +166,7 @@ void DevotionDashboardActivity::render(RenderLock&&) {
     const auto& day = days[i];
     if (day.dayIndex == 0 && i > 0) break;
 
-    char cells[5][24];
+    char cells[COLS][24];
     ReadingStatsDate date;
     if (i == 0) {
       snprintf(cells[0], sizeof(cells[0]), "%s", tr(STR_DEVOTION_TODAY));
@@ -164,9 +178,10 @@ void DevotionDashboardActivity::render(RenderLock&&) {
     snprintf(cells[1], sizeof(cells[1]), "%lu", static_cast<unsigned long>(day.tasbeeh));
     formatAdhkar(cells[2], sizeof(cells[2]), day, DevotionLog::MORNING, morningTotal);
     formatAdhkar(cells[3], sizeof(cells[3]), day, DevotionLog::EVENING, eveningTotal);
-    formatMinutes(cells[4], sizeof(cells[4]), readingMinutes[i]);
+    formatAfterPrayer(cells[4], sizeof(cells[4]), day);
+    formatMinutes(cells[5], sizeof(cells[5]), readingMinutes[i]);
 
-    for (int c = 0; c < 5; c++) {
+    for (int c = 0; c < COLS; c++) {
       // ✓ only exists in the reading font; everything else uses the compact UI font.
       const bool check = cells[c][0] != '\0' && static_cast<unsigned char>(cells[c][0]) == 0xE2;
       const int font = check ? QALAM_FONT_ID : COMPACT_10_FONT_ID;
