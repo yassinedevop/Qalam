@@ -13,6 +13,11 @@ screen lets you flash it again.
 
 ## What's new
 
+- **New home screen:** tiles for your last three books (cover and % read), the morning or evening adhkar for
+  the time of day with today's progress and after-prayer count, a clock with the weekday and Hijri date,
+  today's tasbeeh, today's reading time and streak, and shortcuts to Books & Stats, Browse Files, File
+  Transfer and Settings. Left and Right move tile by tile, the side buttons move between rows, OK opens
+  the tile (the adhkar tile opens the session directly) and Back opens the full menu.
 - **Adhkar (أذكار الصباح والمساء):** the morning and evening adhkar from Hisn al-Muslim, with full tashkeel.
   Each dhikr has its own screen and a repetition counter (for example ×3 or ×100), and long ones such as
   Ayat al-Kursi span several pages. Progress is kept for the day, so you can stop and continue later. The
@@ -25,6 +30,10 @@ screen lets you flash it again.
   reset.
 - **Today dashboard:** today's tasbeeh, morning and evening adhkar, after-prayer adhkar and reading time,
   plus the last 7 days.
+- **18 pt reading size:** Settings → Reader → Font Size now offers 18 pt as well as 16 pt for English and
+  other Latin text. Arabic keeps its size.
+- **No flash on new chapters:** with Screen Cleanup set to "No Flash (X3)", opening a chapter or turning past
+  a picture no longer flashes the screen.
 - **Arabic reading:** shaping and right-to-left layout in books and menus, including Quranic marks.
 - **More reliable and lighter:** one reading font that covers Latin, Arabic and symbols, with much smaller
   memory buffers. This fixes out-of-memory errors when opening some files.
@@ -33,10 +42,12 @@ screen lets you flash it again.
 
 ## Known limitations
 
-- One reading font at one size; bold and italic text shows as regular.
+- One reading font in two sizes (16 and 18 pt for Latin text; Arabic is the same at both). Bold and italic
+  text shows as regular.
 - Fonts on the SD card are no longer supported, and the web portal's Fonts page was removed.
 - The single Bismillah character ﷽ is not shown (normally typed Bismillah text is fine).
 - Days in the Today dashboard need the clock to be set: connect to Wi-Fi once.
+- The Hijri date is calculated (tabular calendar) and can differ by a day from the local moon sighting.
 
 ## Credits
 

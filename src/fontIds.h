@@ -2,6 +2,7 @@
 #pragma once
 
 #define QALAM_FONT_ID (-2069504808)
+#define QALAM_18_FONT_ID (327751158)
 #define UI_10_FONT_ID (-227549249)
 #define UI_12_FONT_ID (652043988)
 #define SMALL_FONT_ID (-1760306835)
@@ -10,10 +11,12 @@
 #define COMPACT_12_FONT_ID (1757906450)
 #define TASBEEH_ARABIC_FONT_ID (1102117288)
 #define TASBEEH_DIGITS_FONT_ID (-1897761567)
+#define DESKTOP_DIGITS_FONT_ID (1710792922)
 
 // Font ID 0 is reserved as the "not found" sentinel.
 // Guard against any hash accidentally producing 0.
 static_assert(QALAM_FONT_ID != 0, "Font ID collision with sentinel");
+static_assert(QALAM_18_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(UI_10_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(UI_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(SMALL_FONT_ID != 0, "Font ID collision with sentinel");
@@ -22,3 +25,4 @@ static_assert(COMPACT_10_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(COMPACT_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(TASBEEH_DIGITS_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(TASBEEH_ARABIC_FONT_ID != 0, "Font ID collision with sentinel");
+static_assert(DESKTOP_DIGITS_FONT_ID != 0, "Font ID collision with sentinel");

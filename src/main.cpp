@@ -260,10 +260,15 @@ bool finishQuickResumeLoadingIndicator() {
 EpdFont qalamRegularFont(&qalam_16_regular);
 EpdFont amiriReaderFont(&amiri_reader_16);
 EpdFontFamily qalamFontFamily(&qalamRegularFont);
+// The same reading font at 18 pt; it shares the Amiri fallback, so Arabic keeps its size.
+EpdFont qalam18RegularFont(&qalam_18_regular);
+EpdFontFamily qalam18FontFamily(&qalam18RegularFont);
 EpdFont tasbeehDigitsFont(&tasbeeh_digits);
 EpdFontFamily tasbeehDigitsFontFamily(&tasbeehDigitsFont);
 EpdFont tasbeehArabicFont(&tasbeeh_arabic);
 EpdFontFamily tasbeehArabicFontFamily(&tasbeehArabicFont);
+EpdFont desktopDigitsFont(&desktop_digits);
+EpdFontFamily desktopDigitsFontFamily(&desktopDigitsFont);
 
 // UI fonts: SMALL=14, UI_10=16, UI_12=20 px (IDs keep their historical names).
 EpdFont smallFont(&inter_14_regular);
@@ -704,8 +709,11 @@ void setupDisplayAndFonts(bool seamless = false) {
   // Attach Arabic before insertFont: the renderer stores families by value.
   qalamFontFamily.setFallback(&amiriReaderFont);
   renderer.insertFont(QALAM_FONT_ID, qalamFontFamily);
+  qalam18FontFamily.setFallback(&amiriReaderFont);
+  renderer.insertFont(QALAM_18_FONT_ID, qalam18FontFamily);
   renderer.insertFont(TASBEEH_DIGITS_FONT_ID, tasbeehDigitsFontFamily);
   renderer.insertFont(TASBEEH_ARABIC_FONT_ID, tasbeehArabicFontFamily);
+  renderer.insertFont(DESKTOP_DIGITS_FONT_ID, desktopDigitsFontFamily);
 
   smallFontFamily.setFallback(&arabicSmallFont);
   ui10FontFamily.setFallback(&arabic10RegularFont);

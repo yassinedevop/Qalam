@@ -79,10 +79,15 @@ void drawCentered(const GfxRenderer& renderer, const int fontId, const int y, co
 }
 }  // namespace
 
+AdhkarActivity::Kind AdhkarActivity::currentDailySession() { return sessionForNow(); }
+
+uint8_t AdhkarActivity::sessionLength(const Kind k) { return sessionSize(k); }
+
 void AdhkarActivity::onEnter() {
   Activity::onEnter();
   chooserIndex = static_cast<uint8_t>(sessionForNow());
   (void)devotionLog.today();  // load the log and roll the day before the chooser shows progress
+  if (directSession) openSession(static_cast<Kind>(chooserIndex));
   requestUpdate();
 }
 
@@ -211,7 +216,8 @@ void AdhkarActivity::loop() {
 
   if (!back && !confirm && !forward && !backward) return;
 
-  if (screen == Screen::Chooser && back) {
+  if (back && (screen == Screen::Chooser || directSession)) {
+    devotionLog.save();
     finish();
     return;
   }

@@ -3,6 +3,8 @@
 E-reader firmware for the Xteink X3 and X4, built on [YACP](https://github.com/Sichroteph/YACP) and tuned for
 reliability, speed and Arabic reading.
 
+- **Tile home:** your last three books, the adhkar for the time of day, a clock with the Hijri date, today's
+  tasbeeh and reading time, and shortcuts to the library, files, file transfer and settings.
 - **Arabic reading:** shaping and right-to-left layout in books and the UI, full tashkeel and Quranic marks.
 - **One light reading font:** Noto Sans + Inter for Latin, Greek, Cyrillic and symbols, Amiri for Arabic. Small
   decompression buffers keep memory use low.

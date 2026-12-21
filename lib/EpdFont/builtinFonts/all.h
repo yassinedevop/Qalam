@@ -6,6 +6,7 @@
 // compressed with 8 KB groups so a page never needs a large decompression buffer.
 // Regenerate with lib/EpdFont/scripts/convert-builtin-fonts.sh.
 #include <builtinFonts/qalam_16_regular.h>
+#include <builtinFonts/qalam_18_regular.h>
 #include <builtinFonts/amiri_reader_16.h>
 
 // UI fonts - no emoji or PHM variants.
@@ -30,5 +31,6 @@
 // Large counter digits for the Tasbeeh screen (Inter Bold 44, digits and '/' only,
 // 1-bit uncompressed so drawing needs no decompression buffer).
 #include <builtinFonts/tasbeeh_digits.h>
+#include <builtinFonts/desktop_digits.h>
 // Large Arabic for the Tasbeeh phrases (Amiri 30, letters + presentation forms only).
 #include <builtinFonts/tasbeeh_arabic.h>

@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "./DesktopHome.h"
 #include "./FileBrowserActivity.h"
 #include "activities/Activity.h"
 #include "activities/reader/BookReadingStats.h"
@@ -74,6 +75,22 @@ class HomeActivity final : public Activity {
 
   std::vector<RecentBook> recentBooks;
   const HomeMenuItem initialMenuItem;
+
+  // Tile home (Qalam theme): selected tile, and today's reading numbers loaded once per visit.
+  int desktopRow = 0;
+  int desktopCol = 0;
+  bool desktopReadingStale = true;
+  uint16_t desktopReadingMinutes = 0;
+  uint16_t desktopStreak = 0;
+  uint32_t desktopShownDay = 0;
+  int desktopShownMinute = -1;
+  unsigned long desktopLastClockCheckMs = 0;
+
+  void loopDesktop();
+  void renderDesktop();
+  void activateDesktopTile();
+  void moveDesktopLinear(int delta);
+  void moveDesktopRow(int delta);
 
   void onSelectBook(const std::string& path);
   void onFileBrowserOpen();

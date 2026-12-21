@@ -4072,9 +4072,9 @@ void EpubReaderActivity::render(RenderLock&& lock) {
             buildingFootnotePreview ? pendingFootnotePreviewAnchor.c_str() : nullptr,
             static_cast<uint16_t>(buildingFootnotePreview ? FOOTNOTE_PREVIEW_MAX_PAGES : 0)};
         GUI.drawPopup(renderer, tr(STR_INDEXING));
-        // The popup's own refresh is a plain FAST, so force the page that replaces it onto the HALF
+        // The popup's own refresh is a plain FAST, so force the page that replaces it onto a
         // ghost-cleanup path -- otherwise the "INDEXING" text ghosts under the rendered page.
-        ReaderUtils::forceFullRefresh(pagesUntilFullRefresh);
+        ReaderUtils::forceAutomaticCleanup(pagesUntilFullRefresh);
         bool buildSucceeded = section->createSectionFile(
             fontId, SETTINGS.getReaderLineCompression(), SETTINGS.extraParagraphSpacing, SETTINGS.forceParagraphIndents,
             SETTINGS.paragraphAlignment, viewportWidth, viewportHeight, SETTINGS.hyphenationEnabled,
@@ -4853,8 +4853,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
     // image region that a plain fast diff on the *next* page can't clear, so
     // text there ghosts gray (#2190). Force the next ordinary page onto the
     // HALF ghost-cleanup path, which drives every pixel to its target
-    // regardless of residue.
-    ReaderUtils::forceFullRefresh(pagesUntilFullRefresh);
+    // regardless of residue (no-flash reinforcement when the X3 no-flash cleanup is chosen).
+    ReaderUtils::forceAutomaticCleanup(pagesUntilFullRefresh);
   } else if (needsAnyGrayscale) {
     if (ReaderUtils::isRefreshActionDue(pagesUntilFullRefresh)) {
       const bool textOnlyNoFlashReinforcement =

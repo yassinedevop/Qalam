@@ -661,6 +661,7 @@ int CrossPointSettings::getReaderFontId() const {
 }
 
 int CrossPointSettings::getBuiltInReaderFontId() const {
-  // Qalam ships one reading font (one size, one style, Arabic in its fallback).
-  return QALAM_FONT_ID;
+  // Qalam ships one reading font in two sizes (16 and 18 pt, regular only). Arabic is
+  // in its Amiri fallback, which is the same at both sizes.
+  return getEffectiveReaderFontSize() == EXTRA_LARGE ? QALAM_18_FONT_ID : QALAM_FONT_ID;
 }

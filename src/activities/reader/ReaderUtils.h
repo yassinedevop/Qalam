@@ -154,6 +154,17 @@ inline void forceBwReinforcement(int& pagesUntilRefreshAction) {
   pagesUntilRefreshAction = CrossPointSettings::REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT;
 }
 
+// Cleanup the reader schedules on its own (after the indexing popup or an image page).
+// With the X3 "No Flash" cleanup selected the screen must never flash, so these use
+// the no-flash reinforcement too; only a refresh the reader asks for stays a full one.
+inline void forceAutomaticCleanup(int& pagesUntilRefreshAction) {
+  if (gpio.deviceIsX3() && SETTINGS.refreshAction == CrossPointSettings::REFRESH_ACTION_BW_REINFORCEMENT) {
+    forceBwReinforcement(pagesUntilRefreshAction);
+  } else {
+    forceFullRefresh(pagesUntilRefreshAction);
+  }
+}
+
 inline void countOrdinaryRefresh(int& pagesUntilRefreshAction) {
   if (pagesUntilRefreshAction != CrossPointSettings::REFRESH_COUNTDOWN_DISABLED) {
     pagesUntilRefreshAction--;

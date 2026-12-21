@@ -15,6 +15,15 @@ python fontconvert.py qalam_16_regular 16 \
   --2bit --compress --pnum --darken-aa --max-group-bytes 8192 > ../builtinFonts/qalam_16_regular.h
 echo "Generated ../builtinFonts/qalam_16_regular.h"
 
+# The same reading font at 18 pt (the "18 pt" font size). Arabic keeps its Amiri fallback.
+python fontconvert.py qalam_18_regular 18 \
+  ../builtinFonts/source/NotoSans/NotoSans-Regular.ttf \
+  ../builtinFonts/source/Inter/Inter-Regular.ttf \
+  --additional-intervals 0x0370,0x03FF --additional-intervals 0x2100,0x218F --additional-intervals 0x2300,0x23FF \
+  --additional-intervals 0x2460,0x24FF --additional-intervals 0x2500,0x27BF --additional-intervals 0x2B00,0x2BFF \
+  --2bit --compress --pnum --darken-aa --max-group-bytes 8192 > ../builtinFonts/qalam_18_regular.h
+echo "Generated ../builtinFonts/qalam_18_regular.h"
+
 # Arabic fallback for the reading font - Amiri at 20 (~25% above 16, since Naskh
 # letter bodies are smaller per point): Arabic, Arabic Supplement/Extended-A,
 # presentation forms and the common religious ligatures (U+FD3E-FD3F, U+FDF0-FDFC; U+FDFD is wider than a glyph can be).
@@ -80,6 +89,11 @@ done
 python fontconvert.py tasbeeh_digits 44 ../builtinFonts/source/Inter/Inter-Bold.ttf --only-additional-intervals \
   --additional-intervals 0x0020,0x0020 --additional-intervals 0x002F,0x0039 --no-kerning > ../builtinFonts/tasbeeh_digits.h
 echo "Generated ../builtinFonts/tasbeeh_digits.h"
+
+# Clock and counter digits for the tile home (1-bit, uncompressed).
+python fontconvert.py desktop_digits 28 ../builtinFonts/source/Inter/Inter-Bold.ttf --only-additional-intervals \
+  --additional-intervals 0x0020,0x0020 --additional-intervals 0x002F,0x0039 --no-kerning > ../builtinFonts/desktop_digits.h
+echo "Generated ../builtinFonts/desktop_digits.h"
 
 # Large Arabic for the Tasbeeh phrases: Amiri 30, Arabic letters, harakat, presentation
 # forms B and the ﷲ / ﷺ ligatures only.

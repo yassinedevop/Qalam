@@ -18,8 +18,10 @@
 // is counted in the daily log.
 class AdhkarActivity final : public Activity {
  public:
-  explicit AdhkarActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-      : Activity("Adhkar", renderer, mappedInput) {}
+  // openCurrentSession: skip the chooser and open the morning or evening adhkar for the
+  // time of day; Back then returns to the caller.
+  explicit AdhkarActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool openCurrentSession = false)
+      : Activity("Adhkar", renderer, mappedInput), directSession(openCurrentSession) {}
 
   void onEnter() override;
   void onExit() override;
@@ -28,10 +30,15 @@ class AdhkarActivity final : public Activity {
 
   enum class Kind : uint8_t { Morning = 0, Evening, AfterPrayer, AfterFajrMaghrib, Count };
 
+  // Morning from 3:00 until 15:00 (around Asr), evening otherwise.
+  static Kind currentDailySession();
+  static uint8_t sessionLength(Kind k);
+
  private:
   enum class Screen : uint8_t { Chooser, Reading, Complete };
 
   Screen screen = Screen::Chooser;
+  bool directSession = false;
   Kind kind = Kind::Morning;
   uint8_t chooserIndex = 0;
 

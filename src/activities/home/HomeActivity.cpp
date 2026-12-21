@@ -25,6 +25,9 @@
 #include "../tasbeeh/AdhkarActivity.h"
 #include "../tasbeeh/DevotionDashboardActivity.h"
 #include "../tasbeeh/TasbeehActivity.h"
+#include "../reader/DailyReadingHistory.h"
+#include "../reader/ReadingStatsUtils.h"
+#include "devotion/DevotionLog.h"
 #include "../reader/BookReadingStats.h"
 #include "../reader/BookStatsActivity.h"
 #include "../reader/EpubReaderUtils.h"
@@ -414,26 +417,15 @@ std::string minimalHomeCoverPath(const RecentBook& book, int coverHeight) {
                                     minimalHomeCoverHeight(coverHeight));
 }
 
-int dashboardHomeCoverWidth(int coverHeight) {
-  (void)coverHeight;
-  return DashboardMetrics::homeCoverImageWidth;
-}
-
-int dashboardHomeCoverHeight(int coverHeight) {
-  (void)coverHeight;
-  return DashboardMetrics::homeCoverImageHeight;
-}
-
-std::string dashboardHomeCoverPath(const RecentBook& book, int coverHeight) {
+// Tile home (Qalam theme): exact-size thumbnails for the three cover slots.
+std::string dashboardHomeCoverPath(const RecentBook& book, const int width, const int height) {
   if (book.coverBmpPath.empty()) {
     return {};
   }
   if (FsHelpers::hasEpubExtension(book.path)) {
-    return Epub(book.path, "/.crosspoint")
-        .getAdaptiveThumbBmpPath(dashboardHomeCoverWidth(coverHeight), dashboardHomeCoverHeight(coverHeight));
+    return Epub(book.path, "/.crosspoint").getAdaptiveThumbBmpPath(width, height);
   }
-  return UITheme::getCoverThumbPath(book.coverBmpPath, dashboardHomeCoverWidth(coverHeight),
-                                    dashboardHomeCoverHeight(coverHeight));
+  return UITheme::getCoverThumbPath(book.coverBmpPath, width, height);
 }
 
 void appendCarouselCoverStateToKey(std::string& key, const RecentBook& book) {
@@ -686,6 +678,9 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
   const bool isDashboard = isDashboardTheme();
+  int desktopThumbW = 0;
+  int desktopThumbH = 0;
+  DesktopHome::coverThumbSize(renderer, desktopThumbW, desktopThumbH);
   const size_t recentBookCount = recentBooks.size();
   // Home only loads kMaxCachedBooks recents; fixed storage avoids an aborting std::vector allocation on low heap.
   std::array<char, kMaxCachedBooks> bookUpdated{};
@@ -778,7 +773,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         const bool useMinimalThumb = isMinimal && supportsExactHomeThumb;
         const bool useExactHomeThumb = useDashboardThumb || useMinimalThumb;
         const std::string coverPath =
-            useDashboardThumb ? dashboardHomeCoverPath(book, coverHeight)
+            useDashboardThumb ? dashboardHomeCoverPath(book, desktopThumbW, desktopThumbH)
                               : (useMinimalThumb ? minimalHomeCoverPath(book, coverHeight)
                                                  : UITheme::getCoverThumbPath(book.coverBmpPath, coverHeight));
         if (coverPath.empty() || !Storage.exists(coverPath.c_str())) {
@@ -800,8 +795,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             }
             const bool success =
                 useDashboardThumb
-                    ? epub.generateAdaptiveThumbBmp(dashboardHomeCoverWidth(coverHeight),
-                                                    dashboardHomeCoverHeight(coverHeight), &renderer,
+                    ? epub.generateAdaptiveThumbBmp(desktopThumbW, desktopThumbH, &renderer,
                                                     SETTINGS.getBuiltInReaderFontId())
                     : (useExactHomeThumb
                            ? epub.generateAdaptiveThumbBmp(minimalHomeCoverWidth(coverHeight),
@@ -826,8 +820,8 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
               GUI.fillPopupProgress(renderer, popupRect, 10 + progress * progressIncrement);
               const bool success =
                   useDashboardThumb
-                      ? xtc.generateThumbBmp(static_cast<uint16_t>(dashboardHomeCoverWidth(coverHeight)),
-                                             static_cast<uint16_t>(dashboardHomeCoverHeight(coverHeight)))
+                      ? xtc.generateThumbBmp(static_cast<uint16_t>(desktopThumbW),
+                                             static_cast<uint16_t>(desktopThumbH))
                       : (useExactHomeThumb
                              ? xtc.generateThumbBmp(static_cast<uint16_t>(minimalHomeCoverWidth(coverHeight)),
                                                     static_cast<uint16_t>(minimalHomeCoverHeight(coverHeight)))
@@ -950,14 +944,19 @@ void HomeActivity::onEnter() {
   minimalHomeNavIndex = -1;
   carouselFramesReady = false;
   carouselWarmupPending = isCarouselTheme;
-  recentsLoaded = isYacpTheme;
+  // The tile home shows covers too, so every theme resolves thumbnails after the first frame.
+  recentsLoaded = false;
   recentsLoading = false;
+  desktopRow = 0;
+  desktopCol = 0;
+  desktopReadingStale = true;
+  desktopShownMinute = -1;
 
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int recentBooksToLoad =
-      isYacpTheme ? metrics.homeRecentBooksCount
+      isYacpTheme ? DesktopHome::kMaxBooks
                   : std::min(kMaxCachedBooks, std::max(metrics.homeRecentBooksCount, HOME_BOOK_SWAP_RECENT_COUNT));
-  loadRecentBooks(recentBooksToLoad, !isYacpTheme);
+  loadRecentBooks(recentBooksToLoad, true);
 
   if (!APP_STATE.openEpubPath.empty()) {
     for (int i = 0; i < static_cast<int>(recentBooks.size()); ++i) {
@@ -979,7 +978,7 @@ void HomeActivity::onEnter() {
     initializeYacpBookNavigation();
   }
 
-  if (isCarouselTheme) {
+  if (isCarouselTheme || isYacpTheme) {
     loadAllBookStats();
   }
   updateHighlightedBookContext();
@@ -1656,50 +1655,7 @@ void HomeActivity::loop() {
 
     const bool hasCurrentBook = !recentBooks.empty();
     if (isDashboardTheme()) {
-      if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-        loadHomeMenuContext();
-        {
-          RenderLock lock(*this);
-          minimalMenuOpen = true;
-          minimalMenuIndex = 0;
-        }
-        requestUpdate();
-        return;
-      }
-      if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-        if (hasCurrentBook) {
-          onContinueReading();
-        } else {
-          onFileBrowserOpen();
-        }
-        return;
-      }
-      if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
-        if (yacpHasPreviousBook) {
-          showAdjacentYacpBook(-1);
-        }
-        return;
-      }
-      if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
-        if (yacpHasNextBook) {
-          showAdjacentYacpBook(1);
-        }
-        return;
-      }
-      // The top (side) page-turn buttons also browse books, following the same
-      // previous/next layout the user configured for turning pages.
-      if (mappedInput.wasReleased(MappedInputManager::Button::PageBack)) {
-        if (yacpHasPreviousBook) {
-          showAdjacentYacpBook(-1);
-        }
-        return;
-      }
-      if (mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
-        if (yacpHasNextBook) {
-          showAdjacentYacpBook(1);
-        }
-        return;
-      }
+      loopDesktop();
       return;
     }
 
@@ -1956,6 +1912,25 @@ void HomeActivity::render(RenderLock&&) {
       const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
       GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       displayHomeBuffer();
+      return;
+    }
+
+    if (isYacpTheme) {
+      renderDesktop();
+      // The first frame of a Home instance cleans the panel; later updates stay fast.
+      displayHomeBuffer(!firstRenderDone && !skipInitialCleanRefresh);
+      if (!firstRenderDone) {
+        firstRenderDone = true;
+        skipInitialCleanRefresh = false;
+        if (!recentsLoaded) {
+          requestUpdate();
+        }
+        return;
+      }
+      if (!recentsLoaded && !recentsLoading) {
+        recentsLoading = true;
+        loadRecentCovers(metrics.homeCoverHeight);
+      }
       return;
     }
 
@@ -2269,4 +2244,185 @@ void HomeActivity::onDevotionTodayOpen() {
 void HomeActivity::onSavedItemsOpen() {
   startActivityForResult(std::make_unique<SavedItemsHomeActivity>(renderer, mappedInput),
                          [this](const ActivityResult&) { requestUpdate(); });
+}
+
+// ---------------------------------------------------------------------------
+// Tile home (Qalam theme)
+
+void HomeActivity::moveDesktopLinear(const int delta) {
+  const int bookCount = static_cast<int>(recentBooks.size());
+  int total = 0;
+  int index = 0;
+  for (int row = 0; row < DesktopHome::kRowCount; ++row) {
+    if (row == desktopRow) index = total + desktopCol;
+    total += DesktopHome::rowSize(row, bookCount);
+  }
+  index = ((index + delta) % total + total) % total;
+  {
+    RenderLock lock(*this);
+    for (int row = 0; row < DesktopHome::kRowCount; ++row) {
+      const int size = DesktopHome::rowSize(row, bookCount);
+      if (index < size) {
+        desktopRow = row;
+        desktopCol = index;
+        break;
+      }
+      index -= size;
+    }
+  }
+  requestUpdate();
+}
+
+void HomeActivity::moveDesktopRow(const int delta) {
+  const int bookCount = static_cast<int>(recentBooks.size());
+  const int oldSize = DesktopHome::rowSize(desktopRow, bookCount);
+  const int newRow = ((desktopRow + delta) % DesktopHome::kRowCount + DesktopHome::kRowCount) % DesktopHome::kRowCount;
+  const int newSize = DesktopHome::rowSize(newRow, bookCount);
+  // Keep roughly the same horizontal position: map the centre of the current tile.
+  const int newCol = std::clamp(((2 * desktopCol + 1) * newSize) / (2 * oldSize), 0, newSize - 1);
+  {
+    RenderLock lock(*this);
+    desktopRow = newRow;
+    desktopCol = newCol;
+  }
+  requestUpdate();
+}
+
+void HomeActivity::activateDesktopTile() {
+  using Tile = DesktopHome::Tile;
+  const Tile tile = DesktopHome::tileAt(desktopRow, desktopCol);
+  switch (tile) {
+    case Tile::Book0:
+    case Tile::Book1:
+    case Tile::Book2: {
+      const int idx = static_cast<int>(tile) - static_cast<int>(Tile::Book0);
+      if (idx < static_cast<int>(recentBooks.size())) {
+        onSelectBook(recentBooks[idx].path);
+      } else {
+        onFileBrowserOpen();
+      }
+      break;
+    }
+    case Tile::Adhkar:
+      startActivityForResult(std::make_unique<AdhkarActivity>(renderer, mappedInput, true),
+                             [this](const ActivityResult&) {
+                               forceFullRefreshOnNextDisplay = true;  // long Arabic text leaves ghosting
+                               requestUpdate();
+                             });
+      break;
+    case Tile::Clock:
+      onDevotionTodayOpen();
+      break;
+    case Tile::Tasbeeh:
+      onTasbeehOpen();
+      break;
+    case Tile::Reading:
+      onReadingStatsOpen();
+      break;
+    case Tile::Library:
+      onRecentsOpen();
+      break;
+    case Tile::Files:
+      onFileBrowserOpen();
+      break;
+    case Tile::Transfer:
+      onFileTransferOpen();
+      break;
+    case Tile::Settings:
+      onSettingsOpen();
+      break;
+  }
+}
+
+void HomeActivity::loopDesktop() {
+  using Button = MappedInputManager::Button;
+  if (mappedInput.wasReleased(Button::Back)) {
+    loadHomeMenuContext();
+    {
+      RenderLock lock(*this);
+      minimalMenuOpen = true;
+      minimalMenuIndex = 0;
+    }
+    requestUpdate();
+    return;
+  }
+  if (mappedInput.wasReleased(Button::Confirm)) {
+    activateDesktopTile();
+    return;
+  }
+  if (mappedInput.wasReleased(Button::Left)) {
+    moveDesktopLinear(-1);
+    return;
+  }
+  if (mappedInput.wasReleased(Button::Right)) {
+    moveDesktopLinear(1);
+    return;
+  }
+  if (mappedInput.wasPressed(Button::Up)) {
+    moveDesktopRow(-1);
+    return;
+  }
+  if (mappedInput.wasPressed(Button::Down)) {
+    moveDesktopRow(1);
+    return;
+  }
+
+  // Keep the clock tile current: redraw when the minute changes (checked every few seconds).
+  const unsigned long nowMs = millis();
+  if (nowMs - desktopLastClockCheckMs >= 5000) {
+    desktopLastClockCheckMs = nowMs;
+    ReadingStatsDateTime now;
+    if (getCurrentLocalReadingStatsDateTime(now) && now.isValid() && now.minute != desktopShownMinute) {
+      requestUpdate();
+    }
+  }
+}
+
+void HomeActivity::renderDesktop() {
+  // Full screen: no title bar and no button hints.
+  const DesktopHome::Layout layout = DesktopHome::computeLayout(renderer);
+
+  DesktopHome::Data data;
+  data.books = &recentBooks;
+  for (int i = 0; i < DesktopHome::kMaxBooks; ++i) {
+    data.progress[i] = (bookStatsCached && i < kMaxCachedBooks) ? cachedBookProgress[i] : -1.0f;
+  }
+
+  data.hasTime = getCurrentLocalReadingStatsDateTime(data.now) && data.now.isValid();
+  data.use12Hour = SETTINGS.clockFormat == 1;
+  const uint32_t dayIndex = data.hasTime ? readingStatsDayIndex(data.now.date) : 0;
+  desktopShownMinute = data.hasTime ? data.now.minute : -1;
+
+  // Adhkar and tasbeeh live in memory, so they are always current.
+  const auto& day = devotionLog.today();
+  const auto session = AdhkarActivity::currentDailySession();
+  const int logSession = session == AdhkarActivity::Kind::Morning ? DevotionLog::MORNING : DevotionLog::EVENING;
+  data.morning = session == AdhkarActivity::Kind::Morning;
+  data.adhkarTotal = AdhkarActivity::sessionLength(session);
+  data.adhkarPos = std::min(day.adhkarPos[logSession], data.adhkarTotal);
+  data.adhkarDone = day.adhkarDone[logSession] != 0;
+  data.afterPrayer = day.afterPrayer;
+  data.tasbeeh = day.tasbeeh;
+
+  // Reading time comes from the SD card: once per visit, and again after midnight.
+  if (desktopReadingStale || dayIndex != desktopShownDay) {
+    desktopReadingStale = false;
+    desktopShownDay = dayIndex;
+    desktopReadingMinutes = 0;
+    desktopStreak = 0;
+    if (dayIndex != 0) {
+      const GlobalReadingStats stats = GlobalReadingStats::load();
+      DailyReadingHistory history;
+      history.load(stats);
+      desktopReadingMinutes = history.minutesOnDay(dayIndex);
+      desktopStreak = stats.currentReadingStreak(&data.now.date);
+    }
+  }
+  data.readingMinutes = desktopReadingMinutes;
+  data.streak = desktopStreak;
+
+  const int bookCount = static_cast<int>(recentBooks.size());
+  desktopRow = std::clamp(desktopRow, 0, DesktopHome::kRowCount - 1);
+  desktopCol = std::clamp(desktopCol, 0, DesktopHome::rowSize(desktopRow, bookCount) - 1);
+  DesktopHome::draw(renderer, layout, data, desktopRow, desktopCol);
 }

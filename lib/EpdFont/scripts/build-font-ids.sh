@@ -25,6 +25,7 @@ emit_hash_define() {
 # Qalam has a single reading font: one size, regular style only, with Arabic in
 # its Amiri fallback. Hash both so any glyph change invalidates cached layouts.
 emit_hash_define QALAM_FONT_ID ./qalam_16_regular.h ./amiri_reader_16.h
+emit_hash_define QALAM_18_FONT_ID ./qalam_18_regular.h ./amiri_reader_16.h
 
 # UI fonts — no emoji variant
 emit_hash_define UI_10_FONT_ID ./inter_16_regular.h ./inter_16_bold.h
@@ -37,13 +38,15 @@ emit_hash_define COMPACT_12_FONT_ID ./compact_12_bold.h
 # Tasbeeh counter digits
 emit_hash_define TASBEEH_DIGITS_FONT_ID ./tasbeeh_digits.h
 emit_hash_define TASBEEH_ARABIC_FONT_ID ./tasbeeh_arabic.h
+# Tile home clock and counters
+emit_hash_define DESKTOP_DIGITS_FONT_ID ./desktop_digits.h
 
 echo ""
 echo "// Font ID 0 is reserved as the \"not found\" sentinel."
 echo "// Guard against any hash accidentally producing 0."
 for id in \
-  QALAM_FONT_ID \
+  QALAM_FONT_ID QALAM_18_FONT_ID \
   UI_10_FONT_ID UI_12_FONT_ID SMALL_FONT_ID COMPACT_SMALL_FONT_ID COMPACT_10_FONT_ID COMPACT_12_FONT_ID \
-  TASBEEH_DIGITS_FONT_ID TASBEEH_ARABIC_FONT_ID; do
+  TASBEEH_DIGITS_FONT_ID TASBEEH_ARABIC_FONT_ID DESKTOP_DIGITS_FONT_ID; do
   echo "static_assert(${id} != 0, \"Font ID collision with sentinel\");"
 done
