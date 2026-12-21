@@ -34,6 +34,11 @@
 #include "activities/util/OptionSelectionActivity.h"
 #include "components/CompactHeader.h"
 #include "components/UITheme.h"
+#include "activities/home/DesktopHome.h"
+#include "components/icons/book.h"
+#include "components/icons/cover.h"
+#include "components/icons/power.h"
+#include "components/icons/settings2.h"
 #include "fontIds.h"
 
 const StrId SettingsActivity::categoryNames[categoryCount] = {StrId::STR_CAT_DISPLAY, StrId::STR_CAT_READER,
@@ -312,6 +317,68 @@ void SettingsActivity::enterCategory(int categoryIndex) {
   setCurrentSettingsForCategory();
 }
 
+void SettingsActivity::openCategoryFromGrid(const int categoryIndex) {
+  enterCategory(categoryIndex);
+  categoryGridOpen = false;
+  // Start on the first real setting, past any section headers.
+  selectedSettingIndex = 1;
+  while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
+         (*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER) {
+    selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
+  }
+}
+
+// Category grid input. Returns true when it handled the frame.
+bool SettingsActivity::loopCategoryGrid() {
+  using Button = MappedInputManager::Button;
+  if (mappedInput.wasPressed(Button::Back)) {
+    SETTINGS.saveToFile();
+    onGoHome();
+    return true;
+  }
+  if (mappedInput.wasReleased(Button::Confirm)) {
+    openCategoryFromGrid(selectedCategoryIndex);
+    requestUpdate();
+    return true;
+  }
+  int dx = 0;
+  int dy = 0;
+  if (mappedInput.wasReleased(Button::Left)) dx = -1;
+  if (mappedInput.wasReleased(Button::Right)) dx = 1;
+  if (mappedInput.wasPressed(Button::Up)) dy = -1;
+  if (mappedInput.wasPressed(Button::Down)) dy = 1;
+  if (dx != 0 || dy != 0) {
+    selectedCategoryIndex = DesktopHome::gridMove(selectedCategoryIndex, categoryCount, 2, dx, dy);
+    requestUpdate();
+  }
+  return true;
+}
+
+void SettingsActivity::renderCategoryGrid() {
+  renderer.clearScreen();
+  const std::vector<SettingInfo>* lists[categoryCount] = {&displaySettings, &readerSettings, &controlsSettings,
+                                                         &systemSettings};
+  const uint8_t* icons[categoryCount] = {CoverIcon, BookIcon, Settings2Icon, PowerIcon};
+
+  // Under each name, the first few settings it holds.
+  std::string details[categoryCount];
+  DesktopHome::GridItem items[categoryCount];
+  for (int i = 0; i < categoryCount; ++i) {
+    int shown = 0;
+    for (const auto& setting : *lists[i]) {
+      if (setting.type == SettingType::SECTION_HEADER) continue;
+      if (shown > 0) details[i] += ", ";
+      details[i] += I18N.get(setting.nameId);
+      if (++shown == 3) break;
+    }
+    items[i].label = I18N.get(categoryNames[i]);
+    items[i].detail = details[i].c_str();
+    items[i].icon = icons[i];
+  }
+  DesktopHome::drawGridScreen(renderer, tr(STR_SETTINGS_TITLE), items, categoryCount, 2, selectedCategoryIndex);
+  renderer.displayBuffer();
+}
+
 StrId SettingsActivity::activeSubmenuTitleId() const {
   switch (activeSubmenu) {
     case SettingAction::DisplaySleepScreen:
@@ -518,8 +585,9 @@ void SettingsActivity::openStringEditor(const SettingInfo& setting) {
 void SettingsActivity::onEnter() {
   Activity::onEnter();
 
-  // Reset selection to first category
+  // Reset selection to first category, shown on the category grid
   selectedCategoryIndex = 0;
+  categoryGridOpen = true;
   selectedSettingIndex = 0;
   activeSubmenu = SettingAction::None;
   parentSubmenu = SettingAction::None;
@@ -546,6 +614,7 @@ void SettingsActivity::onExit() {
 
 void SettingsActivity::loop() {
   if (optionPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
+  if (categoryGridOpen && loopCategoryGrid()) return;
 
   bool hasChangedCategory = false;
 
@@ -568,13 +637,10 @@ void SettingsActivity::loop() {
       requestUpdate();
       return;
     }
-    if (selectedSettingIndex > 0) {
-      selectedSettingIndex = 0;
-      requestUpdate();
-    } else {
-      SETTINGS.saveToFile();
-      onGoHome();
-    }
+    // Back from a category's list returns to the category grid.
+    categoryGridOpen = true;
+    selectedSettingIndex = 0;
+    requestUpdate();
     return;
   }
 
@@ -871,6 +937,10 @@ void SettingsActivity::openIdleTimeThresholdPicker() {
 
 void SettingsActivity::render(RenderLock&&) {
   if (optionPopup.processRender(renderer, mappedInput)) return;
+  if (categoryGridOpen) {
+    renderCategoryGrid();
+    return;
+  }
 
   renderer.clearScreen();
 

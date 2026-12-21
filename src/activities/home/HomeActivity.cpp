@@ -46,6 +46,16 @@
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
+#include "components/icons/book.h"
+#include "components/icons/book24.h"
+#include "components/icons/chart.h"
+#include "components/icons/folder.h"
+#include "components/icons/library.h"
+#include "components/icons/power.h"
+#include "components/icons/recent.h"
+#include "components/icons/settings2.h"
+#include "components/icons/transfer.h"
+#include "components/icons/wifi.h"
 #include "fontIds.h"
 
 namespace {
@@ -360,6 +370,52 @@ HomeMenuAction homeActionForInitialMenuItem(HomeMenuItem item) {
       return HomeMenuAction::ContinueReading;
   }
 }
+
+// Grid tile for a menu entry on the Qalam theme's menu screen.
+DesktopHome::GridItem menuGridItem(const HomeMenuEntry& entry) {
+  DesktopHome::GridItem item;
+  item.label = entry.label;
+  switch (entry.action) {
+    case HomeMenuAction::RecentBooks:
+      item.icon = LibraryIcon;
+      break;
+    case HomeMenuAction::BrowseFiles:
+      item.icon = FolderIcon;
+      break;
+    case HomeMenuAction::ReadingStats:
+      item.icon = ChartIcon;
+      break;
+    case HomeMenuAction::PowerStats:
+      item.icon = PowerIcon;
+      break;
+    case HomeMenuAction::Adhkar:
+    case HomeMenuAction::ContinueReading:
+      item.icon = BookIcon;
+      break;
+    case HomeMenuAction::Tasbeeh:
+      item.beads = true;
+      break;
+    case HomeMenuAction::DevotionToday:
+      item.icon = RecentIcon;
+      break;
+    case HomeMenuAction::Bookmarks:
+      item.icon = Book24Icon;
+      item.iconSize = 24;
+      break;
+    case HomeMenuAction::OpdsBrowser:
+      item.icon = WifiIcon;
+      break;
+    case HomeMenuAction::FileTransfer:
+      item.icon = TransferIcon;
+      break;
+    case HomeMenuAction::Settings:
+      item.icon = Settings2Icon;
+      break;
+  }
+  return item;
+}
+
+constexpr int kMenuGridColumns = 3;
 
 int findMenuActionIndex(const HomeMenuEntries& items, HomeMenuAction action) {
   for (int i = 0; i < items.size(); ++i) {
@@ -1578,6 +1634,25 @@ void HomeActivity::loop() {
         minimalMenuIndex = menuCount - 1;
       }
 
+      // Qalam theme: the menu is a grid. Left/Right step through the tiles, the
+      // side buttons move a row.
+      if (isDashboardTheme()) {
+        using Button = MappedInputManager::Button;
+        int dx = 0;
+        int dy = 0;
+        if (mappedInput.wasReleased(Button::Left)) dx = -1;
+        if (mappedInput.wasReleased(Button::Right)) dx = 1;
+        if (mappedInput.wasPressed(Button::Up)) dy = -1;
+        if (mappedInput.wasPressed(Button::Down)) dy = 1;
+        if (dx != 0 || dy != 0) {
+          {
+            RenderLock lock(*this);
+            minimalMenuIndex = DesktopHome::gridMove(minimalMenuIndex, menuCount, kMenuGridColumns, dx, dy);
+          }
+          requestUpdate();
+          return;
+        }
+      } else {
       buttonNavigator.onPreviousPress([this, menuCount] {
         {
           RenderLock lock(*this);
@@ -1592,6 +1667,7 @@ void HomeActivity::loop() {
         }
         requestUpdate();
       });
+      }
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         {
           RenderLock lock(*this);
@@ -1897,6 +1973,16 @@ void HomeActivity::render(RenderLock&&) {
                                           : Rect{0, 0, pageWidth, pageHeight};
     const Rect headerRect{yacpSafeArea.x, yacpSafeArea.y + metrics.topPadding, yacpSafeArea.width,
                           metrics.homeTopPadding};
+
+    if (minimalMenuOpen && isYacpTheme) {
+      const auto menuItems = buildYacpMenuItems(hasOpdsServers, hasReadingStats, hasBookmarks, hasClippings);
+      std::array<DesktopHome::GridItem, HomeMenuEntries::kCapacity> gridItems{};
+      for (int i = 0; i < menuItems.size(); ++i) gridItems[i] = menuGridItem(menuItems[i]);
+      DesktopHome::drawGridScreen(renderer, tr(STR_MENU), gridItems.data(), menuItems.size(), kMenuGridColumns,
+                                  minimalMenuIndex);
+      displayHomeBuffer();
+      return;
+    }
 
     if (minimalMenuOpen) {
       GUI.drawHeader(renderer, headerRect, nullptr);

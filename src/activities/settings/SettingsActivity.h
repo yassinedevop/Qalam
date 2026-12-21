@@ -223,6 +223,7 @@ class SettingsActivity final : public Activity {
   ButtonNavigator buttonNavigator;
 
   int selectedCategoryIndex = 0;  // Currently selected category
+  bool categoryGridOpen = true;   // Settings opens on a grid of the four categories
   int selectedSettingIndex = 0;
   int settingsCount = 0;
 
@@ -254,6 +255,9 @@ class SettingsActivity final : public Activity {
   static const StrId categoryNames[categoryCount];
 
   void enterCategory(int categoryIndex);
+  void openCategoryFromGrid(int categoryIndex);
+  bool loopCategoryGrid();
+  void renderCategoryGrid();
   void setCurrentSettingsForCategory();
   StrId activeSubmenuTitleId() const;
   void openSubmenu(SettingAction action);

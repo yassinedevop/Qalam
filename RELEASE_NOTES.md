@@ -30,6 +30,8 @@ screen lets you flash it again.
   reset.
 - **Today dashboard:** today's tasbeeh, morning and evening adhkar, after-prayer adhkar and reading time,
   plus the last 7 days.
+- **Grid menus:** the menu (Back on the home screen) is a grid of icon tiles, and Settings opens on a grid of
+  its four categories (Display, Reader, Controls, System); OK opens a category and Back returns to the grid.
 - **18 pt reading size:** Settings → Reader → Font Size now offers 18 pt as well as 16 pt for English and
   other Latin text. Arabic keeps its size.
 - **No flash on new chapters:** with Screen Cleanup set to "No Flash (X3)", opening a chapter or turning past

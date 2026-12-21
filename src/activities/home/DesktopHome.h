@@ -73,6 +73,23 @@ Tile tileAt(int row, int col);
 
 void draw(const GfxRenderer& renderer, const Layout& layout, const Data& data, int selectedRow, int selectedCol);
 
+// Full-screen grid of icon tiles in the same style (the home menu, the Settings
+// categories): a title, the battery, and `columns` tiles per row filling the screen.
+struct GridItem {
+  const char* label = "";
+  const char* detail = nullptr;    // optional quiet second text, wrapped under the label
+  const uint8_t* icon = nullptr;   // nullptr with beads = false draws no icon
+  int iconSize = 32;
+  bool beads = false;              // draw a prayer-bead glyph instead of a bitmap
+};
+
+void drawGridScreen(const GfxRenderer& renderer, const char* title, const GridItem* items, int count, int columns,
+                    int selected);
+
+// Moves a grid selection: dx steps through the tiles in reading order (wrapping), dy
+// moves a whole row up or down (wrapping between the first and last rows).
+int gridMove(int index, int count, int columns, int dx, int dy);
+
 // Tabular Islamic calendar (civil, epoch 16 July 622). May differ by a day from
 // the local moon sighting.
 void gregorianToHijri(const ReadingStatsDate& date, int& year, int& month, int& day);

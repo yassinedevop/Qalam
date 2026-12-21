@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "CrossPointSettings.h"
 #include "RecentBooksStore.h"
@@ -522,6 +523,97 @@ void draw(const GfxRenderer& renderer, const Layout& layout, const Data& data, c
   for (int i = 0; i < 4; ++i) {
     drawShortcut(renderer, layout.shortcuts[i], icons[i], shortcutLabel(i), isSelected(3, i));
   }
+}
+
+namespace {
+// Seven beads on a ring with a short tassel: the tasbeeh glyph (32 px box).
+void drawBeads(const GfxRenderer& renderer, const int x, const int y) {
+  constexpr int bead = 7;
+  static const int8_t ring[7][2] = {{12, 0}, {21, 4}, {24, 13}, {19, 21}, {5, 21}, {0, 13}, {3, 4}};
+  for (const auto& p : ring) {
+    renderer.fillRoundedRect(x + p[0] + 1, y + p[1] + 1, bead, bead, bead / 2, Color::Black);
+  }
+  renderer.fillRect(x + 15, y + 25, 2, 5, true);
+  renderer.fillRoundedRect(x + 13, y + 29, 6, 3, 1, Color::Black);
+}
+}  // namespace
+
+void drawGridScreen(const GfxRenderer& renderer, const char* title, const GridItem* items, const int count,
+                    const int columns, const int selected) {
+  const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, false, false);
+  const int x = safe.x + kSideMargin;
+  const int w = safe.width - 2 * kSideMargin;
+
+  // Title on the left, battery on the right.
+  const int titleY = safe.y + 8;
+  renderer.drawText(UI_12_FONT_ID, x + 2, titleY, title, true, EpdFontFamily::BOLD);
+  const auto& metrics = UITheme::getInstance().getMetrics();
+  const bool showPercentage =
+      SETTINGS.hideBatteryPercentage != CrossPointSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
+  GUI.drawBatteryRight(renderer,
+                       Rect{x + w - metrics.batteryWidth,
+                            titleY + (renderer.getLineHeight(UI_12_FONT_ID) - metrics.batteryHeight) / 2,
+                            metrics.batteryWidth, metrics.batteryHeight},
+                       showPercentage);
+  if (count <= 0 || columns <= 0) return;
+
+  const int top = titleY + renderer.getLineHeight(UI_12_FONT_ID) + 12;
+  const int bottom = safe.y + safe.height - kBottomMargin;
+  const int rows = (count + columns - 1) / columns;
+  const int tileW = (w - (columns - 1) * kGap) / columns;
+  // Tiles fill the height, but never grow taller than they are wide.
+  const int tileH = std::min(tileW * 4 / 3, std::max(1, (bottom - top - (rows - 1) * kGap) / rows));
+  constexpr int labelFont = COMPACT_12_FONT_ID;
+  const int labelH = renderer.getLineHeight(labelFont);
+  const int detailH = renderer.getLineHeight(kLabelFont);
+
+  for (int i = 0; i < count; ++i) {
+    const GridItem& item = items[i];
+    const Rect r{x + (i % columns) * (tileW + kGap), top + (i / columns) * (tileH + kGap), tileW, tileH};
+    frame(renderer, r, i == selected);
+
+    const auto labelLines = renderer.wrappedText(labelFont, item.label, r.width - 2 * 8, 2,
+                                                 EpdFontFamily::BOLD);
+    std::vector<std::string> detailLines;
+    if (item.detail) {
+      const int room = r.height - 2 * kPad - item.iconSize - 10 - static_cast<int>(labelLines.size()) * labelH - 6;
+      const int maxDetail = std::clamp(room / std::max(1, detailH), 0, 3);
+      if (maxDetail > 0) detailLines = renderer.wrappedText(kLabelFont, item.detail, r.width - 2 * kPad, maxDetail);
+    }
+    const int blockH = item.iconSize + 10 + static_cast<int>(labelLines.size()) * labelH +
+                       (detailLines.empty() ? 0 : 6 + static_cast<int>(detailLines.size()) * detailH);
+    int y = r.y + std::max(kPad, (r.height - blockH) / 2);
+
+    const int iconX = r.x + (r.width - item.iconSize) / 2;
+    if (item.beads) {
+      drawBeads(renderer, iconX, y);
+    } else if (item.icon) {
+      renderer.drawIcon(item.icon, iconX, y, item.iconSize);
+    }
+    y += item.iconSize + 10;
+    for (const auto& line : labelLines) {
+      drawCenteredIn(renderer, labelFont, r, y, line.c_str(), EpdFontFamily::BOLD);
+      y += labelH;
+    }
+    if (!detailLines.empty()) {
+      y += 6;
+      for (const auto& line : detailLines) {
+        drawCenteredIn(renderer, kLabelFont, r, y, line.c_str());
+        y += detailH;
+      }
+    }
+  }
+}
+
+int gridMove(const int index, const int count, const int columns, const int dx, const int dy) {
+  if (count <= 0) return 0;
+  if (dx != 0) return ((index + dx) % count + count) % count;
+  if (dy == 0 || columns <= 0) return index;
+  const int rows = (count + columns - 1) / columns;
+  const int col = index % columns;
+  int row = ((index / columns + dy) % rows + rows) % rows;
+  // The last row may be short: stay in it, on its last tile.
+  return std::min(row * columns + col, count - 1);
 }
 
 void gregorianToHijri(const ReadingStatsDate& date, int& year, int& month, int& day) {
