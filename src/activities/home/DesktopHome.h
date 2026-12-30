@@ -22,6 +22,7 @@ enum class Tile : uint8_t {
   Book2,
   Adhkar,
   Clock,
+  Hifz,
   Tasbeeh,
   Reading,
   Library,
@@ -36,6 +37,7 @@ struct Layout {
   Rect covers[kMaxBooks];
   Rect adhkar;
   Rect clock;
+  Rect hifz;
   Rect tasbeeh;
   Rect reading;
   Rect shortcuts[4];
@@ -56,6 +58,18 @@ struct Data {
   bool adhkarDone = false;      // that session finished today
   uint8_t afterPrayer = 0;      // after-prayer adhkar completed today (of 5)
 
+  // Hifz: today's portion (in progress, done or next), and the review due.
+  bool hifzAvailable = false;  // the Quran text file is on the card
+  bool hifzFinished = false;
+  bool hifzDoneToday = false;
+  uint16_t hifzStart = 0;
+  uint8_t hifzCount = 0;
+  uint8_t hifzStep = 0;
+  uint8_t hifzSteps = 0;
+  bool hifzStarted = false;  // the portion has been opened
+  uint16_t hifzDue = 0;
+  uint32_t hifzMemorized = 0;
+
   uint32_t tasbeeh = 0;         // tasbeeh counts today
   uint16_t readingMinutes = 0;  // reading time today
   uint16_t streak = 0;          // reading streak in days
@@ -66,7 +80,7 @@ struct Data {
 };
 
 // Rows: 0 = books (one slot when there are none), 1 = adhkar + clock,
-// 2 = tasbeeh + reading, 3 = the four shortcuts.
+// 2 = hifz + tasbeeh + reading, 3 = the four shortcuts.
 constexpr int kRowCount = 4;
 int rowSize(int row, int bookCount);
 Tile tileAt(int row, int col);

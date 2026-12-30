@@ -11,6 +11,9 @@ reliability, speed and Arabic reading.
 - **Adhkar:** morning and evening adhkar (أذكار الصباح والمساء) and the adhkar after the prayer
   (أذكار بعد الصلاة, with the extra adhkar after Fajr and Maghrib), from Hisn al-Muslim, with a repetition
   counter for each dhikr.
+- **Hifz:** memorize the Quran (Warsh 'an Nafi') a daily portion at a time, each ayah and then the portion's
+  ayahs joined together, with spaced review of everything memorized. Needs the Quran text file on the SD card,
+  see below.
 - **Tasbeeh:** a counter for the after-prayer set (33 / 33 / 34) and free counting, using any page button.
 - **Today:** a dashboard of today's tasbeeh, adhkar (including how many prayers) and reading time, plus the
   last 7 days.
@@ -23,6 +26,20 @@ reliability, speed and Arabic reading.
 
 The same screen is the way back if an update ever fails: keep a known-good firmware file on the SD card.
 Once Qalam is installed, *Settings → Check for Updates* finds new releases over Wi-Fi.
+
+## Quran text for Hifz
+
+Hifz reads the Quran from `/.crosspoint/quran/quran.bin` on the SD card. The text is the King Fahd Glorious
+Quran Printing Complex (KFGQPC) Warsh data; it is not part of this repository or the releases. To make the file:
+
+1. Download `warshData_v10.json` (KFGQPC Warsh Uthmanic Data) from the
+   [KFGQPC developer page](https://qurancomplex.gov.sa/en/techquran/dev/) (also mirrored in
+   [quran-data-kfgqpc](https://github.com/thetruetruth/quran-data-kfgqpc/tree/main/warsh/data)).
+2. Run `python3 scripts/build_quran.py warshData_v10.json -o quran.bin`.
+3. Copy `quran.bin` to `/.crosspoint/quran/` on the SD card.
+
+The ayah texts are copied unchanged; on screen, each surah but At-Tawbah opens with the Basmala and each ayah
+ends with an ornate ﴿n﴾ marker. Progress is kept in `/.crosspoint/hifz.bin`.
 
 ## Build
 

@@ -24,6 +24,7 @@
 #include "components/icons/settings2.h"
 #include "components/icons/streak.h"
 #include "components/icons/transfer.h"
+#include "devotion/Quran.h"
 #include "fontIds.h"
 
 namespace DesktopHome {
@@ -109,7 +110,10 @@ void drawProgressBar(const GfxRenderer& renderer, const int x, const int y, cons
 int drawCaption(const GfxRenderer& renderer, const Rect& r, const char* label, const char* note) {
   const int y = r.y + kPad;
   renderer.drawText(kLabelFont, r.x + kPad + 2, y, label, true, EpdFontFamily::BOLD);
-  if (note) drawRightIn(renderer, kLabelFont, r.x + r.width - kPad - 2, y, note);
+  const int room = r.width - 2 * (kPad + 2) - renderer.getTextWidth(kLabelFont, label, EpdFontFamily::BOLD) - 8;
+  if (note && renderer.getTextWidth(kLabelFont, note) <= room) {
+    drawRightIn(renderer, kLabelFont, r.x + r.width - kPad - 2, y, note);
+  }
   return y + renderer.getLineHeight(kLabelFont);
 }
 
@@ -351,6 +355,76 @@ void drawClock(const GfxRenderer& renderer, const Rect& r, const Data& d, const 
   }
 }
 
+// Hifz: today's portion (surah and ayahs), its progress, and the review waiting.
+void drawHifz(const GfxRenderer& renderer, const Rect& r, const Data& d, const bool selected) {
+  frame(renderer, r, selected);
+  const int left = r.x + kPad + 2;
+  const int right = r.x + r.width - kPad - 2;
+
+  char note[16] = "";
+  int noteFont = kLabelFont;
+  if (d.hifzDoneToday || d.hifzFinished) {
+    snprintf(note, sizeof(note), "%s", "✓");
+    noteFont = QALAM_FONT_ID;  // only the reading font has the check mark
+  } else if (d.hifzStarted && d.hifzSteps) {
+    snprintf(note, sizeof(note), "%u/%u", static_cast<unsigned>(d.hifzStep + 1), static_cast<unsigned>(d.hifzSteps));
+  }
+  const int captionY = r.y + kPad;
+  renderer.drawText(kLabelFont, left, captionY, tr(STR_HIFZ), true, EpdFontFamily::BOLD);
+  if (note[0]) {
+    drawRightIn(renderer, noteFont, right, captionY + (renderer.getLineHeight(kLabelFont) - renderer.getLineHeight(noteFont)) / 2,
+                note, noteFont == kLabelFont ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR);
+  }
+  const int captionBottom = captionY + renderer.getLineHeight(kLabelFont);
+
+  // Footer: review waiting, else how much is memorized.
+  char footer[48] = "";
+  if (!d.hifzAvailable) {
+  } else if (d.hifzDue) {
+    snprintf(footer, sizeof(footer), tr(STR_HIFZ_DUE_FORMAT), static_cast<unsigned>(d.hifzDue));
+  } else {
+    snprintf(footer, sizeof(footer), "%lu / %u", static_cast<unsigned long>(d.hifzMemorized),
+             static_cast<unsigned>(quran::ayahCount()));
+  }
+  const int footerH = renderer.getLineHeight(kLabelFont);
+  const int footerY = r.y + r.height - kPad - footerH;
+  const std::string footerText = renderer.truncatedText(kLabelFont, footer, right - left);
+  renderer.drawText(kLabelFont, left, footerY, footerText.c_str());
+
+  // Middle: surah name, and the ayah numbers under it.
+  if (!d.hifzAvailable) {
+    const auto lines = renderer.wrappedText(kLabelFont, tr(STR_HIFZ_NO_TEXT_SHORT), right - left, 2);
+    int y = captionBottom + 6;
+    for (const auto& l : lines) {
+      drawCenteredIn(renderer, kLabelFont, r, y, l.c_str());
+      y += footerH;
+    }
+    return;
+  }
+  if (d.hifzFinished || d.hifzCount == 0) {
+    drawCenteredIn(renderer, kLabelFont, r, captionBottom + (footerY - captionBottom - footerH) / 2,
+                   tr(STR_HIFZ_COMPLETE));
+    return;
+  }
+  uint8_t surah = 0;
+  uint16_t ayah = 0;
+  quran::locate(d.hifzStart, surah, ayah);
+  const char* name = quran::surahName(surah);
+  std::string ayahs;
+  quran::appendArabicNumber(ayahs, ayah);
+  if (d.hifzCount > 1) {
+    ayahs += "\xE2\x80\x93";
+    quran::appendArabicNumber(ayahs, ayah + d.hifzCount - 1);
+  }
+  const int nameFont = UI_12_FONT_ID;
+  const int nameH = renderer.getLineHeightForText(nameFont, name) - 6;
+  const int ayahsH = renderer.getLineHeightForText(kLabelFont, ayahs.c_str()) - 6;
+  const int blockY = captionBottom + std::max(0, (footerY - captionBottom - nameH - ayahsH) / 2) - 4;
+  const std::string nameText = renderer.truncatedText(nameFont, name, right - left);
+  drawCenteredIn(renderer, nameFont, r, blockY, nameText.c_str(), EpdFontFamily::BOLD, Dir::RTL);
+  drawCenteredIn(renderer, kLabelFont, r, blockY + nameH, ayahs.c_str(), EpdFontFamily::REGULAR, Dir::RTL);
+}
+
 // A counter tile: caption, a large number centred below it, and an optional footer.
 void drawCounter(const GfxRenderer& renderer, const Rect& r, const bool selected, const char* label,
                  const char* note, const char* number, const char* unit, const uint8_t* footerIcon,
@@ -437,8 +511,12 @@ Layout computeLayout(const GfxRenderer& renderer) {
   l.adhkar = Rect{x, y, halfW, row2H};
   l.clock = Rect{x + halfW + kGap, y, w - halfW - kGap, row2H};
   y += row2H + kGap;
-  l.tasbeeh = Rect{x, y, halfW, row3H};
-  l.reading = Rect{x + halfW + kGap, y, w - halfW - kGap, row3H};
+  // Hifz a little wider than the two counters beside it.
+  const int hifzW = (w - 2 * kGap) * 38 / 100;
+  const int counterW = (w - 2 * kGap - hifzW) / 2;
+  l.hifz = Rect{x, y, hifzW, row3H};
+  l.tasbeeh = Rect{x + hifzW + kGap, y, counterW, row3H};
+  l.reading = Rect{x + hifzW + counterW + 2 * kGap, y, w - hifzW - counterW - 2 * kGap, row3H};
   y += row3H + kGap;
   for (int i = 0; i < 4; ++i) {
     l.shortcuts[i] = Rect{x + i * (shortcutW + kGap), y, i == 3 ? w - 3 * (shortcutW + kGap) : shortcutW,
@@ -459,8 +537,9 @@ int rowSize(const int row, const int bookCount) {
     case 0:
       return std::clamp(bookCount, 1, kMaxBooks);
     case 1:
-    case 2:
       return 2;
+    case 2:
+      return 3;
     default:
       return 4;
   }
@@ -473,7 +552,7 @@ Tile tileAt(const int row, const int col) {
     case 1:
       return col == 0 ? Tile::Adhkar : Tile::Clock;
     case 2:
-      return col == 0 ? Tile::Tasbeeh : Tile::Reading;
+      return col == 0 ? Tile::Hifz : (col == 1 ? Tile::Tasbeeh : Tile::Reading);
     default:
       return static_cast<Tile>(static_cast<int>(Tile::Library) + std::clamp(col, 0, 3));
   }
@@ -506,7 +585,8 @@ void draw(const GfxRenderer& renderer, const Layout& layout, const Data& data, c
 
   char number[12];
   snprintf(number, sizeof(number), "%lu", static_cast<unsigned long>(data.tasbeeh));
-  drawCounter(renderer, layout.tasbeeh, isSelected(2, 0), tr(STR_TASBEEH), tr(STR_DEVOTION_TODAY), number, nullptr,
+  drawHifz(renderer, layout.hifz, data, isSelected(2, 0));
+  drawCounter(renderer, layout.tasbeeh, isSelected(2, 1), tr(STR_TASBEEH), tr(STR_DEVOTION_TODAY), number, nullptr,
               nullptr, nullptr);
 
   char streak[48];
@@ -516,7 +596,7 @@ void draw(const GfxRenderer& renderer, const Layout& layout, const Data& data, c
     snprintf(streak, sizeof(streak), tr(STR_STATS_DAY_STREAK_FORMAT), static_cast<unsigned>(data.streak));
   }
   snprintf(number, sizeof(number), "%u", static_cast<unsigned>(data.readingMinutes));
-  drawCounter(renderer, layout.reading, isSelected(2, 1), tr(STR_DEVOTION_READING), tr(STR_DEVOTION_TODAY), number,
+  drawCounter(renderer, layout.reading, isSelected(2, 2), tr(STR_DEVOTION_READING), tr(STR_DEVOTION_TODAY), number,
               "min", StreakIcon, streak);
 
   const uint8_t* const icons[4] = {LibraryIcon, FolderIcon, TransferIcon, Settings2Icon};

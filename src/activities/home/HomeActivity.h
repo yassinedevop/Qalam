@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "./DesktopHome.h"
+#include "devotion/HifzPlan.h"
 #include "./FileBrowserActivity.h"
 #include "activities/Activity.h"
 #include "activities/reader/BookReadingStats.h"
@@ -80,6 +81,8 @@ class HomeActivity final : public Activity {
   int desktopRow = 0;
   int desktopCol = 0;
   bool desktopReadingStale = true;
+  bool desktopHifzStale = true;
+  HifzSummary desktopHifz;
   uint16_t desktopReadingMinutes = 0;
   uint16_t desktopStreak = 0;
   uint32_t desktopShownDay = 0;
@@ -103,6 +106,7 @@ class HomeActivity final : public Activity {
   void onPowerStatsOpen();
   void onTasbeehOpen();
   void onAdhkarOpen();
+  void onHifzOpen();
   void onDevotionTodayOpen();
   void onSavedItemsOpen();
 

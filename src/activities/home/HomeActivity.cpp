@@ -24,6 +24,7 @@
 #include "../power/PowerStatsActivity.h"
 #include "../tasbeeh/AdhkarActivity.h"
 #include "../tasbeeh/DevotionDashboardActivity.h"
+#include "../tasbeeh/HifzActivity.h"
 #include "../tasbeeh/TasbeehActivity.h"
 #include "../reader/DailyReadingHistory.h"
 #include "../reader/ReadingStatsUtils.h"
@@ -47,6 +48,7 @@
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "components/icons/book.h"
+#include "components/icons/afternoon.h"
 #include "components/icons/book24.h"
 #include "components/icons/chart.h"
 #include "components/icons/folder.h"
@@ -77,6 +79,7 @@ enum class HomeMenuAction {
   PowerStats,
   Tasbeeh,
   Adhkar,
+  Hifz,
   DevotionToday,
   Bookmarks,
   FileTransfer,
@@ -90,7 +93,7 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  static constexpr int kCapacity = 12;
+  static constexpr int kCapacity = 14;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -284,6 +287,7 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   }
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_HIFZ), Book, HomeMenuAction::Hifz});
   items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
   items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
   items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
@@ -314,6 +318,7 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats,
   }
   items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_HIFZ), Book, HomeMenuAction::Hifz});
   items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
   items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
   items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
@@ -329,6 +334,7 @@ HomeMenuEntries buildYacpMenuItems(bool hasOpdsServers, bool hasReadingStats, bo
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   items.push({tr(STR_POWER_STATS_TITLE), Power, HomeMenuAction::PowerStats});
+  items.push({tr(STR_HIFZ), Book, HomeMenuAction::Hifz});
   items.push({tr(STR_ADHKAR), Book, HomeMenuAction::Adhkar});
   items.push({tr(STR_TASBEEH), Text, HomeMenuAction::Tasbeeh});
   items.push({tr(STR_DEVOTION_TODAY), Chart, HomeMenuAction::DevotionToday});
@@ -388,9 +394,13 @@ DesktopHome::GridItem menuGridItem(const HomeMenuEntry& entry) {
     case HomeMenuAction::PowerStats:
       item.icon = PowerIcon;
       break;
-    case HomeMenuAction::Adhkar:
+    case HomeMenuAction::Hifz:
     case HomeMenuAction::ContinueReading:
       item.icon = BookIcon;
+      break;
+    case HomeMenuAction::Adhkar:
+      item.icon = AfternoonReaderIcon;
+      item.iconSize = 24;
       break;
     case HomeMenuAction::Tasbeeh:
       item.beads = true;
@@ -1006,6 +1016,7 @@ void HomeActivity::onEnter() {
   desktopRow = 0;
   desktopCol = 0;
   desktopReadingStale = true;
+  desktopHifzStale = true;
   desktopShownMinute = -1;
 
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -1701,6 +1712,9 @@ void HomeActivity::loop() {
           case HomeMenuAction::Adhkar:
             onAdhkarOpen();
             break;
+          case HomeMenuAction::Hifz:
+            onHifzOpen();
+            break;
           case HomeMenuAction::DevotionToday:
             onDevotionTodayOpen();
             break;
@@ -2320,6 +2334,14 @@ void HomeActivity::onAdhkarOpen() {
                          [this](const ActivityResult&) { requestUpdate(); });
 }
 
+void HomeActivity::onHifzOpen() {
+  startActivityForResult(std::make_unique<HifzActivity>(renderer, mappedInput), [this](const ActivityResult&) {
+    desktopHifzStale = true;
+    forceFullRefreshOnNextDisplay = true;  // long Arabic text leaves ghosting
+    requestUpdate();
+  });
+}
+
 void HomeActivity::onDevotionTodayOpen() {
   startActivityForResult(std::make_unique<DevotionDashboardActivity>(renderer, mappedInput), [this](const ActivityResult&) {
     mappedInput.suppressNextConfirmRelease();
@@ -2398,6 +2420,9 @@ void HomeActivity::activateDesktopTile() {
       break;
     case Tile::Clock:
       onDevotionTodayOpen();
+      break;
+    case Tile::Hifz:
+      onHifzOpen();
       break;
     case Tile::Tasbeeh:
       onTasbeehOpen();
@@ -2491,7 +2516,8 @@ void HomeActivity::renderDesktop() {
   data.tasbeeh = day.tasbeeh;
 
   // Reading time comes from the SD card: once per visit, and again after midnight.
-  if (desktopReadingStale || dayIndex != desktopShownDay) {
+  const bool newDay = dayIndex != desktopShownDay;
+  if (desktopReadingStale || newDay) {
     desktopReadingStale = false;
     desktopShownDay = dayIndex;
     desktopReadingMinutes = 0;
@@ -2504,6 +2530,22 @@ void HomeActivity::renderDesktop() {
       desktopStreak = stats.currentReadingStreak(&data.now.date);
     }
   }
+  // Hifz plan from the SD card: once per visit, again after Hifz and after midnight.
+  if (desktopHifzStale || newDay) {
+    desktopHifzStale = false;
+    desktopHifz = HifzSummary::read();
+  }
+  data.hifzAvailable = desktopHifz.textAvailable;
+  data.hifzFinished = desktopHifz.finished;
+  data.hifzDoneToday = desktopHifz.doneToday;
+  data.hifzStart = desktopHifz.start;
+  data.hifzCount = desktopHifz.count;
+  data.hifzStep = desktopHifz.step;
+  data.hifzSteps = desktopHifz.steps;
+  data.hifzStarted = desktopHifz.inProgress;
+  data.hifzDue = desktopHifz.due;
+  data.hifzMemorized = desktopHifz.memorized;
+
   data.readingMinutes = desktopReadingMinutes;
   data.streak = desktopStreak;
 
